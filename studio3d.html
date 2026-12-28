@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>ENGAGE — Robotics Studio 3D (Magic Straws &amp; Smart Sticks)</title>
+  <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; height: 100vh; overflow: hidden;
+      background: var(--erp-canvas); color: var(--erp-text);
+      display: grid; grid-template-rows: var(--erp-header-h) auto 1fr;
+    }
+    .erp-ribbon button {
+      height: 26px; padding: 0 9px; border-radius: 5px;
+      border: 1px solid var(--erp-border-strong); background: var(--erp-surface);
+      color: var(--erp-text-2); font-family: var(--erp-font);
+      font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .erp-ribbon button:hover { border-color: var(--erp-blue); color: var(--erp-blue); background: var(--erp-blue-soft); }
+    .erp-ribbon button.primary, .erp-ribbon button.active { background: var(--erp-blue); color: #fff; border-color: var(--erp-blue); }
+    .workspace {
+      display: grid; grid-template-columns: 268px 1fr 296px;
+      min-height: 0; overflow: hidden;
+    }
+    aside {
+      background: var(--erp-surface); border-right: 1px solid var(--erp-border);
+      overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    aside.right { border-right: none; border-left: 1px solid var(--erp-border); }
+    .sec-title {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--erp-subtle); font-weight: 700; margin: 8px 0 3px;
+      padding-bottom: 4px; border-bottom: 1px solid var(--erp-border);
+    }
+    .sec-title:first-child { margin-top: 2px; }
+    .grade-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+    .grade-pills button {
+      padding: 3px 9px; font-size: 11px; font-weight: 600; border-radius: 4px;
+      border: 1px solid var(--erp-border); background: var(--erp-surface-2);
+      color: var(--erp-text-2); cursor: pointer;
+    }
+    .grade-pills button:hover { border-color: var(--erp-blue); color: var(--erp-blue); }
+    .grade-pills button.active { background: var(--erp-blue); color: #fff; border-color: var(--erp-blue); }
+    .item-btn {
+      width: 100%; text-align: left; padding: 7px 9px; border-radius: 5px;
+      background: var(--erp-surface); border: 1px solid var(--erp-border);
+      border-left: 3px solid transparent; color: var(--erp-text-2);
+      margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px;
+      cursor: pointer; font-family: var(--erp-font);
+    }
+    .item-btn:hover { background: var(--erp-surface-2); border-color: var(--erp-border-strong); }
+    .item-btn.selected {
+      background: var(--erp-blue-soft); border-color: var(--erp-blue-border);
+      border-left-color: var(--erp-blue); color: var(--erp-blue);
+    }
+    .item-btn .nm { font-size: 11.8px; font-weight: 600; }
+    .item-btn .meta { font-size: 10.5px; color: var(--erp-subtle); font-variant-numeric: tabular-nums; }
+    .viewport-wrap {
+      position: relative; overflow: hidden;
+      background-color: var(--vp-bg);
+      background-image: linear-gradient(rgba(148,163,184,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    body.dark .viewport-wrap {
+      background-color: #1e1e22;
+      background-image: linear-gradient(rgba(161,161,170,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(161,161,170,0.08) 1px, transparent 1px);
+    }
+    #canvasHost { width: 100%; height: 100%; }
+    .hud-bottom {
+      position: absolute; bottom: 12px; left: 14px; right: 14px;
+      background: var(--erp-surface); border: 1px solid var(--erp-border-strong);
+      box-shadow: var(--erp-shadow-sm); border-radius: var(--erp-radius);
+      padding: 7px 12px; display: flex; flex-wrap: wrap; align-items: center;
+      gap: 10px; font-size: 11.5px; color: var(--erp-text-2);
+    }
+    .hud-bottom select, .hud-bottom button {
+      height: 25px; padding: 0 7px; border-radius: 4px;
+      border: 1px solid var(--erp-border-strong); background: var(--erp-surface-2);
+      color: var(--erp-text-2); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .hud-bottom button:hover { border-color: var(--erp-blue); color: var(--erp-blue); }
+    .hud-group { display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+    .hud-group input[type="range"] { width: 96px; accent-color: var(--erp-blue); }
+    .hud-top-badge {
+      position: absolute; top: 12px; left: 14px;
+      background: var(--erp-surface); border: 1px solid var(--erp-border-strong);
+      border-left: 3px solid var(--erp-blue);
+      box-shadow: var(--erp-shadow-sm); border-radius: 5px;
+      padding: 6px 11px; font-size: 12px; font-weight: 600;
+      color: var(--erp-text); pointer-events: none;
+    }
+    .hud-tip {
+      position: absolute; top: 12px; right: 14px;
+      background: var(--erp-surface); border: 1px solid var(--erp-border);
+      border-radius: 4px; padding: 4px 9px; font-size: 10.5px; color: var(--erp-muted);
+      pointer-events: none; box-shadow: var(--erp-shadow-sm);
+    }
+    .badge {
+      display: inline-block; padding: 2px 6px; border-radius: 4px;
+      font-size: 10.5px; font-weight: 600; margin-right: 4px;
+      background: var(--erp-blue-soft); color: var(--erp-blue);
+      border: 1px solid var(--erp-blue-border);
+    }
+    .badge.ok { background: var(--erp-green-soft); color: var(--erp-green); border-color: var(--erp-green-border); }
+    .badge.warn { background: var(--erp-orange-soft); color: var(--erp-orange-text); border-color: var(--erp-orange-border); }
+    .step-card {
+      background: var(--erp-surface); border: 1px solid var(--erp-border);
+      border-left: 3px solid transparent;
+      border-radius: 5px; padding: 8px 10px; margin-bottom: 5px; cursor: pointer;
+      font-size: 11.5px; color: var(--erp-text-2);
+    }
+    .step-card.active { border-color: var(--erp-blue-border); border-left-color: var(--erp-blue); background: var(--erp-blue-soft); }
+    .step-card .st-num { color: var(--erp-blue); font-weight: 700; font-size: 10.5px; }
+    .exp-box {
+      background: var(--erp-green-soft); border: 1px solid var(--erp-green-border);
+      border-radius: var(--erp-radius); padding: 9px 10px; font-size: 11.5px; color: var(--erp-text-2);
+    }
+    body.capture .erp-topbar, body.capture .erp-ribbon, body.capture aside, body.capture .hud-bottom, body.capture .hud-tip { display: none !important; }
+    body.capture.clean-shot .hud-top-badge { display: none !important; }
+    body.capture { grid-template-rows: 1fr; }
+    body.capture .workspace { grid-template-columns: 1fr; height: 100vh; }
+    @media (max-width: 1100px) { .erp-module-nav { display: none; } }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Unified 48px Global ERP Header -->
+  <header class="erp-topbar">
+    <div class="erp-brand">
+      <img src="brand/Logo%20Transparent.png" alt="ENGAGE The Youngage" />
+      <span class="erp-brand-div"></span>
+      <div class="erp-crumb">
+        <span>Robotics Studio</span>
+        <span class="slash">/</span>
+        <strong>Straws &amp; Sticks 3D</strong>
+      </div>
+    </div>
+
+    <nav class="erp-module-nav" aria-label="Studio Modules">
+      <a href="dashboard.html">Overview</a>
+      <a href="smart_circuit_sandbox.html">Circuit Sandbox</a>
+      <a href="smart_circuit_studio.html">Smart Circuit 3D</a>
+      <a href="studio3d.html" class="is-active">Straws &amp; Sticks 3D</a>
+    </nav>
+
+    <div class="erp-top-right">
+      <button id="btnTheme" class="erp-btn">Dark Mode</button>
+    </div>
+  </header>
+
+  <!-- Secondary Grouped 3D Action Ribbon -->
+  <div class="erp-ribbon" role="toolbar" aria-label="Showcase Controls">
+    <div class="erp-ribbon-group">
+      <span class="erp-ribbon-lbl">Showcase</span>
+      <button id="btnGridAll" class="primary">All 16 Showcase</button>
+      <button id="btnGridMS">Magic Straws (8)</button>
+      <button id="btnGridSS">Smart Sticks (8)</button>
+      <button id="btnGridComp">7 Components</button>
+    </div>
+    <div class="erp-ribbon-group" style="margin-left:auto;">
+      <span class="erp-ribbon-lbl">Actions</span>
+      <button id="btnRotate">Auto-Rotate</button>
+      <button id="btnSnapshot">Save PNG</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <aside>
+      <div class="sec-title">Filter by Grade</div>
+      <div class="grade-pills" id="gradeFilter">
+        <button data-g="all" class="active">All</button>
+        <button data-g="1">G1</button>
+        <button data-g="2">G2</button>
+        <button data-g="3">G3</button>
+      </div>
+      <div class="sec-title">Magic Straws Products (8)</div>
+      <div id="msList"></div>
+      <div class="sec-title">Smart Sticks Products (8)</div>
+      <div id="ssList"></div>
+      <div class="sec-title">Individual Components (7)</div>
+      <div id="compList"></div>
+    </aside>
+
+    <div class="viewport-wrap">
+      <div id="canvasHost"></div>
+      <div class="hud-top-badge" id="hudLabel">Loading 3D Studio...</div>
+      <div class="hud-tip">Drag: Orbit • Scroll: Zoom to cursor • Right-drag: Pan</div>
+      <div class="hud-bottom">
+        <div class="hud-group">
+          <span>Layout</span>
+          <div style="display:inline-flex;background:var(--erp-surface-3);border:1px solid var(--erp-border);border-radius:4px;padding:2px;gap:2px;" id="layoutSeg">
+            <button type="button" data-lv="assembled" style="height:21px;padding:0 7px;border:none;background:var(--erp-surface);color:var(--erp-blue);border-radius:3px;box-shadow:var(--erp-shadow-sm);" onclick="syncLayoutSeg('assembled')">Assembled</button>
+            <button type="button" data-lv="exploded" style="height:21px;padding:0 7px;border:none;background:transparent;color:var(--erp-muted);border-radius:3px;" onclick="syncLayoutSeg('exploded')">Exploded</button>
+            <button type="button" data-lv="circle" style="height:21px;padding:0 7px;border:none;background:transparent;color:var(--erp-muted);border-radius:3px;" onclick="syncLayoutSeg('circle')">Flat-Lay</button>
+          </div>
+          <select id="layoutMode" style="display:none;">
+            <option value="assembled">Assembled</option>
+            <option value="exploded">Exploded View</option>
+            <option value="circle">Parts Flat-Lay</option>
+          </select>
+          <script>
+            window.syncLayoutSeg = function(val) {
+              const sel = document.getElementById('layoutMode');
+              sel.value = val; sel.dispatchEvent(new Event('change'));
+              document.querySelectorAll('#layoutSeg button').forEach(b => {
+                const on = b.dataset.lv === val;
+                b.style.background = on ? 'var(--erp-surface)' : 'transparent';
+                b.style.color = on ? 'var(--erp-blue)' : 'var(--erp-muted)';
+                b.style.boxShadow = on ? 'var(--erp-shadow-sm)' : 'none';
+              });
+            };
+          </script>
+        </div>
+        <div class="hud-group">
+          <span>Step</span>
+          <input type="range" id="stepSlider" min="1" max="4" value="4" />
+          <strong id="stepVal">All</strong>
+        </div>
+        <div class="hud-group">
+          <span>Explode</span>
+          <input type="range" id="explodeSlider" min="0" max="100" value="0" />
+          <strong id="explodeVal">0%</strong>
+        </div>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:11px;">
+          <input type="checkbox" id="highlightStepChk" checked /> Highlight step
+        </label>
+        <div style="margin-left:auto;display:flex;gap:4px;align-items:center;">
+          <button id="btnZoomOut3d" title="Zoom Out">－</button>
+          <button id="btnZoomIn3d" title="Zoom In">＋</button>
+          <button id="btnYawL3d" title="Rotate Left">↶</button>
+          <button id="btnYawR3d" title="Rotate Right">↷</button>
+          <button id="btnResetCam">Reset Camera</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="right"><div id="infoPanel"></div></aside>
+  </div>
+
+  <script src="studio3d_data.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('capture') === '1') document.body.classList.add('capture');
+    if (params.get('clean') === '1') document.body.classList.add('clean-shot');
+
+    const DATA = window.STUDIO3D_DATA;
+    const host = document.getElementById('canvasHost');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(38, host.clientWidth / host.clientHeight, 0.005, 150);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.zoomSpeed = 0.65;
+    controls.panSpeed = 0.75;
+    controls.rotateSpeed = 0.75;
+    controls.zoomToCursor = true;
+    controls.screenSpacePanning = true;
+
+    function syncClipPlanes() {
+      const dist = camera.position.distanceTo(controls.target);
+      const nextNear = THREE.MathUtils.clamp(dist * 0.015, 0.002, 0.25);
+      const nextFar = Math.max(80, dist * 16);
+      if (Math.abs(camera.near - nextNear) > 0.001 || Math.abs(camera.far - nextFar) > 1) {
+        camera.near = nextNear;
+        camera.far = nextFar;
+        camera.updateProjectionMatrix();
+      }
+    }
+    controls.addEventListener('change', syncClipPlanes);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.2));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    keyLight.position.set(4, 9, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -5; keyLight.shadow.camera.right = 5;
+    keyLight.shadow.camera.top = 5; keyLight.shadow.camera.bottom = -5;
+    keyLight.shadow.bias = -0.0004;
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.65);
+    fillLight.position.set(-6, 4, -5);
+    scene.add(fillLight);
+
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.ShadowMaterial({ opacity: 0.16 })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = -0.001;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
+
+    let grid = new THREE.GridHelper(10, 20, 0x94a3b8, 0xcbd5e1);
+    scene.add(grid);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    let currentView = { type: 'grid', mode: 'all' };
+    let currentGrade = 'all';
+    let autoRotate = false;
+    let activeStep = 99;
+    let maxSteps = 1;
+    let explodeFactor = 0;
+    let layoutMode = 'assembled';
+    let highlightActive = true;
+    let isDark = false;
+
+    const upVec = new THREE.Vector3(0, 1, 0);
+
+    function makePlasticMat(hex, opacity = 1.0, emissive = false) {
+      return new THREE.MeshStandardMaterial({
+        color: new THREE.Color(hex),
+        roughness: 0.28,
+        metalness: 0.04,
+        transparent: opacity < 1.0,
+        opacity,
+        emissive: emissive ? new THREE.Color(hex) : new THREE.Color(0x000000),
+        emissiveIntensity: emissive ? 0.22 : 0.0,
+      });
+    }
+    function addShadow(m) { m.castShadow = true; m.receiveShadow = true; return m; }
+    function orientAlong(obj, p1, p2) {
+      const a = new THREE.Vector3(...p1), b = new THREE.Vector3(...p2);
+      const d = new THREE.Vector3().subVectors(b, a);
+      obj.position.copy(a).add(b).multiplyScalar(0.5);
+      if (d.length() > 1e-5) obj.quaternion.setFromUnitVectors(upVec, d.normalize());
+    }
+
+    function buildSmoothTube(ptsArr, r, mat, closed = false) {
+      const pts = ptsArr.map(p => new THREE.Vector3(...p));
+      if (pts.length === 2 && !closed) {
+        const len = Math.max(0.001, pts[0].distanceTo(pts[1]));
+        const cyl = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), mat));
+        orientAlong(cyl, ptsArr[0], ptsArr[1]);
+        return cyl;
+      }
+      const curve = new THREE.CatmullRomCurve3(pts, closed, 'catmullrom', closed ? 0.2 : 0.15);
+      const segs = Math.max(20, pts.length * 4);
+      const geo = new THREE.TubeGeometry(curve, segs, r, 10, closed);
+      return addShadow(new THREE.Mesh(geo, mat));
+    }
+
+    function buildItemMesh(item, opacity = 1.0, emissive = false) {
+      const g = new THREE.Group();
+      const mat = makePlasticMat(item.color, opacity, emissive);
+
+      if (item.kind === 'straw_curve') {
+        g.add(buildSmoothTube(item.pts, item.r, mat, false));
+        // Dark seam rings marking exact push-in seat over yellow prongs
+        const seamMat = makePlasticMat('#0C3D5E', opacity, false);
+        const s1 = new THREE.Vector3(...item.pts[0]);
+        const d1 = new THREE.Vector3(...item.s1_dir).normalize();
+        const r1 = new THREE.Mesh(new THREE.CylinderGeometry(item.r * 1.13, item.r * 1.13, 0.005, 12), seamMat);
+        orientAlong(r1, s1.toArray(), s1.clone().addScaledVector(d1, 0.005).toArray());
+        const s2 = new THREE.Vector3(...item.pts[item.pts.length - 1]);
+        const d2 = new THREE.Vector3(...item.s2_dir).normalize();
+        const r2 = new THREE.Mesh(new THREE.CylinderGeometry(item.r * 1.13, item.r * 1.13, 0.005, 12), seamMat);
+        orientAlong(r2, s2.toArray(), s2.clone().addScaledVector(d2, 0.005).toArray());
+        g.add(r1, r2);
+      } else if (item.kind === 'cross_6way') {
+        const sub = new THREE.Group();
+        const arm = item.prong_len || 0.032;
+        const r = item.prong_r || 0.0082;
+        sub.add(addShadow(new THREE.Mesh(new THREE.SphereGeometry(r * 1.42, 10, 8), mat)));
+        [[1,0,0],[0,1,0],[0,0,1]].forEach(([x,y,z]) => {
+          const ax = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(r, r, arm * 2, 10), mat));
+          if (x) ax.rotation.z = Math.PI / 2;
+          if (z) ax.rotation.x = Math.PI / 2;
+          const cap1 = addShadow(new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat));
+          cap1.position.set(x * arm, y * arm, z * arm);
+          const cap2 = addShadow(new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat));
+          cap2.position.set(-x * arm, -y * arm, -z * arm);
+          sub.add(ax, cap1, cap2);
+        });
+        sub.position.set(...item.pos);
+        sub.rotation.y = -(item.yaw || 0);
+        g.add(sub);
+      } else if (item.kind === 'hollow_straw') {
+        const a = new THREE.Vector3(...item.p1), b = new THREE.Vector3(...item.p2);
+        const len = Math.max(0.001, a.distanceTo(b));
+        const pts = [
+          new THREE.Vector2(item.inner_r, -len / 2),
+          new THREE.Vector2(item.outer_r, -len / 2),
+          new THREE.Vector2(item.outer_r, len / 2),
+          new THREE.Vector2(item.inner_r, len / 2),
+          new THREE.Vector2(item.inner_r, -len / 2),
+        ];
+        const m = addShadow(new THREE.Mesh(new THREE.LatheGeometry(pts, 28), mat));
+        orientAlong(m, item.p1, item.p2);
+        g.add(m);
+      } else if (item.kind === 'ss_shape') {
+        g.add(buildSmoothTube(item.pts, item.tube_r, mat, true));
+      } else if (item.kind === 'ss_rod') {
+        const p1 = new THREE.Vector3(...item.p1), p2 = new THREE.Vector3(...item.p2);
+        const w = new THREE.Vector3().subVectors(p2, p1).normalize();
+        const r = item.r;
+        const jawMidR = item.jaw_mid_r || 0.018;
+        const jawT = item.jaw_t || 0.007;
+        const s1 = p1.clone().addScaledVector(w, (jawMidR + 0.004) * 0.92);
+        const s2 = p2.clone().addScaledVector(w, -(jawMidR + 0.004) * 0.92);
+        const shaftLen = Math.max(0.002, s1.distanceTo(s2));
+        const shaft = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(r, r, shaftLen, 12), mat));
+        orientAlong(shaft, s1.toArray(), s2.toArray());
+        // Molded thicker shoulder collars behind each C-clip
+        const sh1 = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(r * 1.28, r * 1.28, 0.016, 12), mat));
+        orientAlong(sh1, s1.toArray(), s1.clone().addScaledVector(w, 0.016).toArray());
+        const sh2 = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(r * 1.28, r * 1.28, 0.016, 12), mat));
+        orientAlong(sh2, s2.toArray(), s2.clone().addScaledVector(w, -0.016).toArray());
+        g.add(shaft, sh1, sh2);
+
+        [[p1, w.clone().negate(), item.j1], [p2, w.clone(), item.j2]].forEach(([pt, outward, jArr]) => {
+          const tax = new THREE.Vector3(...(jArr || [0, 1, 0])).normalize();
+          let side = new THREE.Vector3().crossVectors(tax, outward);
+          if (side.length() < 1e-4) {
+            const ref = Math.abs(outward.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+            side = new THREE.Vector3().crossVectors(ref, outward);
+          }
+          side.normalize();
+          const arcPts = [];
+          for (let k = 0; k <= 10; k++) {
+            const ang = ((-115 + (230 * k) / 10) * Math.PI) / 180;
+            arcPts.push(pt.clone().addScaledVector(outward, -Math.cos(ang) * jawMidR).addScaledVector(side, Math.sin(ang) * jawMidR).toArray());
+          }
+          g.add(buildSmoothTube(arcPts, jawT, mat, false));
+          const e1 = addShadow(new THREE.Mesh(new THREE.SphereGeometry(jawT, 8, 6), mat));
+          e1.position.set(...arcPts[0]);
+          const e2 = addShadow(new THREE.Mesh(new THREE.SphereGeometry(jawT, 8, 6), mat));
+          e2.position.set(...arcPts[arcPts.length - 1]);
+          g.add(e1, e2);
+        });
+      }
+      return g;
+    }
+
+    function clearGroup(grp) { while (grp.children.length) grp.remove(grp.children[0]); }
+    function getFilteredProducts(catMode = null) {
+      return DATA.products.filter(p => {
+        if (catMode && catMode !== 'all' && p.category !== catMode) return false;
+        if (currentGrade !== 'all' && !p.grades.includes(Number(currentGrade))) return false;
+        return true;
+      });
+    }
+
+    function makeFloorPlate(label, w = 1.15, d = 1.15) {
+      const grp = new THREE.Group();
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.014, d),
+        new THREE.MeshStandardMaterial({ color: isDark ? 0x27272c : 0xffffff, roughness: 0.85 })
+      );
+      plate.position.y = -0.008;
+      plate.receiveShadow = true;
+      grp.add(plate);
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 96;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = isDark ? '#0f172a' : '#1e293b';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 34px Segoe UI, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label.slice(0, 28), 256, 48);
+      const tag = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * 0.94, 0.17),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), side: THREE.DoubleSide })
+      );
+      tag.rotation.x = -Math.PI / 2;
+      tag.position.set(0, 0.004, d / 2 - 0.11);
+      grp.add(tag);
+      return grp;
+    }
+
+    function fitCameraToGroup(grp) {
+      const box = new THREE.Box3().setFromObject(grp);
+      if (box.isEmpty()) return;
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      const angle = params.get('angle') || 'iso';
+      let dir;
+      if (angle === 'front') dir = new THREE.Vector3(0, 0.22, 1).normalize();
+      else if (angle === 'side') dir = new THREE.Vector3(1, 0.24, 0).normalize();
+      else if (angle === 'zside') dir = new THREE.Vector3(0, 0.16, 1).normalize();
+      else if (angle === 'top') dir = new THREE.Vector3(0, 1, 0.015).normalize();
+      else dir = new THREE.Vector3(0.72, 0.56, 0.88).normalize();
+
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(0.4, camera.aspect));
+      const upRef = Math.abs(dir.y) > 0.98 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3().crossVectors(upRef, dir).normalize();
+      const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+      const extX = Math.abs(right.x)*size.x + Math.abs(right.y)*size.y + Math.abs(right.z)*size.z;
+      const extY = Math.abs(up.x)*size.x + Math.abs(up.y)*size.y + Math.abs(up.z)*size.z;
+      const extZ = Math.abs(dir.x)*size.x + Math.abs(dir.y)*size.y + Math.abs(dir.z)*size.z;
+      const dist = Math.max((extY / 2) / Math.tan(vFov / 2), (extX / 2) / Math.tan(hFov / 2), sphere.radius * 1.1) * 1.28 + extZ * 0.5;
+
+      controls.target.copy(center);
+      camera.position.copy(center).addScaledVector(dir, dist);
+      controls.minDistance = Math.max(0.28, sphere.radius * 0.65);
+      controls.maxDistance = Math.max(12, dist * 4.5);
+      controls.update();
+      syncClipPlanes();
+    }
+
+    function renderScene(refit = false) {
+      clearGroup(rootGroup);
+      const hud = document.getElementById('hudLabel');
+      const info = document.getElementById('infoPanel');
+      const stepSlider = document.getElementById('stepSlider');
+
+      if (currentView.type === 'grid') {
+        const isComp = currentView.mode === 'components';
+        const items = isComp ? DATA.components : getFilteredProducts(currentView.mode === 'all' ? null : currentView.mode);
+        const cols = Math.ceil(Math.sqrt(Math.max(1, items.length)));
+        const rows = Math.ceil(items.length / cols);
+        const spacing = isComp ? 1.12 : 1.42;
+
+        items.forEach((entry, idx) => {
+          const r = Math.floor(idx / cols), c = idx % cols;
+          const cell = new THREE.Group();
+          cell.position.set((c - (cols - 1) / 2) * spacing, 0, (r - (rows - 1) / 2) * spacing);
+          cell.add(makeFloorPlate(entry.name, isComp ? 0.94 : 1.22, isComp ? 0.94 : 1.22));
+          const objGrp = new THREE.Group();
+          entry.items.forEach(it => objGrp.add(buildItemMesh(it, 1.0, false)));
+          if (!isComp) { objGrp.position.z = -0.07; objGrp.scale.setScalar(0.86); }
+          cell.add(objGrp);
+          rootGroup.add(cell);
+        });
+        hud.textContent = isComp ? `7 Fixed Components` : `Showcase: ${items.length} Products (v3 Fixed Parts)`;
+        stepSlider.disabled = true; document.getElementById('stepVal').textContent = 'All';
+        info.innerHTML = `
+          <div class="sec-title">Fixed Solid Parts Audit (v3)</div>
+          <h3 style="margin:4px 0 8px;font-size:0.95rem;">${isComp ? '7 Exact Kit Components' : 'Multi-Product Showcase'}</h3>
+          <div class="exp-box">
+            <strong>Physical Fidelity Verified:</strong><br/>
+            • <strong>Magic Straws:</strong> Strictly rigid orthogonal 6-way yellow crosses + smooth curved flexible blue straws (<strong>0 prong overlaps</strong>)<br/>
+            • <strong>Smart Sticks:</strong> Strictly 3 fixed rod lengths (<code>0.16</code> / <code>0.24</code> / <code>0.36</code>, <strong>0.0000 length error</strong>) + exact molded fixed shapes &amp; C-clip collars
+          </div>
+          <p style="font-size:0.75rem;color:var(--muted);margin-top:10px;">Click any product on the left to inspect every real joint up close.</p>
+        `;
+      } else if (currentView.type === 'product') {
+        const prod = DATA.products.find(p => p.id === currentView.id);
+        if (!prod) return;
+        maxSteps = prod.step_count;
+        stepSlider.disabled = false; stepSlider.max = maxSteps;
+        if (activeStep > maxSteps) activeStep = maxSteps;
+        stepSlider.value = activeStep;
+        document.getElementById('stepVal').textContent = `${activeStep}/${maxSteps}`;
+
+        const center = new THREE.Vector3(); let cnt = 0;
+        prod.items.forEach(it => {
+          const p = it.pos || it.p1 || (it.pts && it.pts[0]);
+          if (p) { center.add(new THREE.Vector3(...p)); cnt++; }
+        });
+        if (cnt > 0) center.divideScalar(cnt);
+
+        const total = prod.items.length;
+        prod.items.forEach((it, idx) => {
+          if (it.step > activeStep) return;
+          const isAct = highlightActive && activeStep < maxSteps && it.step === activeStep;
+          const isPrev = highlightActive && activeStep < maxSteps && it.step < activeStep;
+          const mesh = buildItemMesh(it, isPrev ? 0.25 : 1.0, isAct);
+          if (layoutMode === 'circle') {
+            const ang = (2 * Math.PI * idx) / Math.max(1, total);
+            const rad = Math.max(0.75, total * 0.018);
+            const box = new THREE.Box3().setFromObject(mesh);
+            const mc = box.getCenter(new THREE.Vector3());
+            mesh.position.x += Math.cos(ang) * rad - mc.x;
+            mesh.position.z += Math.sin(ang) * rad - mc.z;
+            mesh.position.y += 0.02 - box.min.y;
+          } else {
+            const effExp = layoutMode === 'exploded' ? Math.max(0.42, explodeFactor) : explodeFactor;
+            if (effExp > 0) {
+              const box = new THREE.Box3().setFromObject(mesh);
+              const mc = box.getCenter(new THREE.Vector3());
+              const dir = mc.sub(center);
+              if (dir.length() < 0.02) dir.set(0, 1, 0);
+              mesh.position.addScaledVector(dir.normalize(), effExp * 0.45);
+              mesh.position.y += effExp * 0.12;
+            }
+          }
+          rootGroup.add(mesh);
+        });
+        hud.textContent = `${prod.name} • Step ${activeStep}/${maxSteps}`;
+        const gradeBadges = prod.grades.map(g => `<span class="badge ok">Grade ${g}</span>`).join('');
+        info.innerHTML = `
+          <div class="sec-title">${prod.category === 'magic_straws' ? 'Magic Straws (Fixed 6-Way + Flexible Straws)' : 'Smart Sticks (Exact Fixed Shapes)'}</div>
+          <h3 style="margin:2px 0 8px;font-size:0.95rem;">${prod.name}</h3>
+          <div style="margin-bottom:8px;">${gradeBadges}<span class="badge">${prod.difficulty}</span><span class="badge warn">${prod.minutes} min</span></div>
+          <p style="font-size:0.77rem;color:var(--muted);margin:4px 0 10px;"><strong>${prod.part_count}</strong> real fixed parts • <strong>${prod.step_count}</strong> build steps</p>
+          <div class="exp-box"><strong>STEM Experiment:</strong><br/>${prod.experiment}</div>
+          <div class="sec-title" style="margin-top:12px;">Click a Step to Highlight</div>
+          ${prod.steps.map(s => `<div class="step-card ${s.step === activeStep ? 'active' : ''}" data-step="${s.step}"><div class="st-num">STEP ${s.step}</div><div>${s.title}</div></div>`).join('')}
+        `;
+        info.querySelectorAll('.step-card').forEach(el => {
+          el.addEventListener('click', () => { activeStep = Number(el.dataset.step); renderScene(false); });
+        });
+      } else if (currentView.type === 'component') {
+        const comp = DATA.components.find(c => c.id === currentView.id);
+        if (!comp) return;
+        stepSlider.disabled = true; document.getElementById('stepVal').textContent = '1/1';
+        comp.items.forEach(it => rootGroup.add(buildItemMesh(it, 1.0, false)));
+        hud.textContent = `Component: ${comp.name}`;
+        info.innerHTML = `<div class="sec-title">Fixed Solid Component</div><h3 style="margin:2px 0 8px;font-size:0.95rem;">${comp.name}</h3><p style="font-size:0.77rem;color:var(--muted);">Category: <code>${comp.category}</code><br/>GLB: <strong>${(comp.glb_bytes/1024).toFixed(1)} KB</strong></p>`;
+      }
+      if (refit) fitCameraToGroup(rootGroup);
+    }
+
+    function populateSidebars() {
+      const ms = getFilteredProducts('magic_straws');
+      const ss = getFilteredProducts('smart_sticks');
+      const mkBtn = (p, type) => {
+        const sel = currentView.type === type && currentView.id === p.id ? 'selected' : '';
+        const meta = type === 'product' ? `G${p.grades.join(',')} • ${p.part_count} parts • ${p.step_count} steps` : `${p.category} • ${(p.glb_bytes/1024).toFixed(1)} KB`;
+        return `<button class="item-btn ${sel}" data-type="${type}" data-id="${p.id}"><span class="nm">${p.name}</span><span class="meta">${meta}</span></button>`;
+      };
+      document.getElementById('msList').innerHTML = ms.map(p => mkBtn(p, 'product')).join('') || '<div class="meta">None</div>';
+      document.getElementById('ssList').innerHTML = ss.map(p => mkBtn(p, 'product')).join('') || '<div class="meta">None</div>';
+      document.getElementById('compList').innerHTML = DATA.components.map(c => mkBtn(c, 'component')).join('');
+      document.querySelectorAll('.item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentView = { type: btn.dataset.type, id: btn.dataset.id };
+          if (btn.dataset.type === 'product') { const p = DATA.products.find(x => x.id === btn.dataset.id); activeStep = p ? p.step_count : 1; }
+          clearTopActive(); populateSidebars(); renderScene(true);
+        });
+      });
+    }
+    function clearTopActive() { ['btnGridAll','btnGridMS','btnGridSS','btnGridComp'].forEach(id => document.getElementById(id).classList.remove('primary')); }
+
+    document.getElementById('btnGridAll').onclick = (e) => { clearTopActive(); e.target.classList.add('primary'); currentView = { type: 'grid', mode: 'all' }; populateSidebars(); renderScene(true); };
+    document.getElementById('btnGridMS').onclick = (e) => { clearTopActive(); e.target.classList.add('primary'); currentView = { type: 'grid', mode: 'magic_straws' }; populateSidebars(); renderScene(true); };
+    document.getElementById('btnGridSS').onclick = (e) => { clearTopActive(); e.target.classList.add('primary'); currentView = { type: 'grid', mode: 'smart_sticks' }; populateSidebars(); renderScene(true); };
+    document.getElementById('btnGridComp').onclick = (e) => { clearTopActive(); e.target.classList.add('primary'); currentView = { type: 'grid', mode: 'components' }; populateSidebars(); renderScene(true); };
+    const applyS3dTheme = (dark) => {
+      isDark = dark;
+      document.body.classList.toggle('dark', isDark);
+      document.documentElement.classList.toggle('dark-root', isDark);
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      const m = document.querySelector('meta[name="color-scheme"]');
+      if (m) m.setAttribute('content', isDark ? 'dark' : 'light');
+      document.getElementById('btnTheme').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      scene.remove(grid);
+      grid = new THREE.GridHelper(10, 20, isDark ? 0x3f3f46 : 0x94a3b8, isDark ? 0x27272c : 0xcbd5e1);
+      scene.add(grid);
+      shadowPlane.material.opacity = isDark ? 0.35 : 0.16;
+      try { localStorage.setItem('engage_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    };
+    document.getElementById('btnTheme').onclick = () => {
+      applyS3dTheme(!isDark);
+      renderScene(false);
+    };
+    document.getElementById('btnRotate').onclick = (e) => { autoRotate = !autoRotate; e.target.classList.toggle('active', autoRotate); };
+    document.getElementById('btnResetCam').onclick = () => fitCameraToGroup(rootGroup);
+    const zoom3d = (f) => {
+      const off = camera.position.clone().sub(controls.target);
+      off.setLength(THREE.MathUtils.clamp(off.length() * f, controls.minDistance, controls.maxDistance));
+      camera.position.copy(controls.target).add(off);
+      controls.update(); syncClipPlanes();
+    };
+    const yaw3d = (rad) => {
+      const off = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), rad);
+      camera.position.copy(controls.target).add(off);
+      controls.update();
+    };
+    document.getElementById('btnZoomIn3d').onclick = () => zoom3d(0.76);
+    document.getElementById('btnZoomOut3d').onclick = () => zoom3d(1.32);
+    document.getElementById('btnYawL3d').onclick = () => yaw3d(-0.35);
+    document.getElementById('btnYawR3d').onclick = () => yaw3d(0.35);
+    // Double-click any strut/joint/sub-assembly to focus zoom straight onto it!
+    const dblRay = new THREE.Raycaster(), dblPtr = new THREE.Vector2();
+    renderer.domElement.addEventListener('dblclick', e => {
+      const r = renderer.domElement.getBoundingClientRect();
+      dblPtr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      dblPtr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      dblRay.setFromCamera(dblPtr, camera);
+      const hits = dblRay.intersectObjects(rootGroup.children, true);
+      if (hits.length) {
+        const pt = hits[0].point;
+        const dir = camera.position.clone().sub(controls.target).normalize();
+        controls.target.copy(pt);
+        camera.position.copy(pt).addScaledVector(dir, Math.max(controls.minDistance, camera.position.distanceTo(controls.target) * 0.58));
+        controls.update(); syncClipPlanes();
+      }
+    });
+    document.getElementById('btnSnapshot').onclick = () => {
+      renderer.render(scene, camera); const a = document.createElement('a');
+      a.download = (currentView.id || currentView.mode || 'showcase') + '.png'; a.href = renderer.domElement.toDataURL('image/png'); a.click();
+    };
+    document.getElementById('stepSlider').addEventListener('input', (e) => { activeStep = Number(e.target.value); renderScene(false); });
+    document.getElementById('explodeSlider').addEventListener('input', (e) => { explodeFactor = Number(e.target.value) / 100; document.getElementById('explodeVal').textContent = e.target.value + '%'; renderScene(false); });
+    document.getElementById('layoutMode').addEventListener('change', (e) => { layoutMode = e.target.value; renderScene(true); });
+    document.getElementById('highlightStepChk').addEventListener('change', (e) => { highlightActive = e.target.checked; renderScene(false); });
+    document.querySelectorAll('#gradeFilter button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#gradeFilter button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); currentGrade = btn.dataset.g; populateSidebars(); renderScene(true);
+      });
+    });
+    window.addEventListener('resize', () => { camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(host.clientWidth, host.clientHeight); });
+
+    // Apply URL view params if provided (for automated visual QA screenshots!)
+    const vType = params.get('view');
+    const vId = params.get('id');
+    const vMode = params.get('mode');
+    if (vType === 'product' && vId) {
+      currentView = { type: 'product', id: vId };
+      const p = DATA.products.find(x => x.id === vId);
+      const vStep = Number(params.get('step'));
+      if (p) activeStep = (vStep >= 1 && vStep <= p.step_count) ? vStep : p.step_count;
+      clearTopActive();
+    } else if (vType === 'component' && vId) {
+      currentView = { type: 'component', id: vId };
+      clearTopActive();
+    } else if (vType === 'grid' && vMode) {
+      currentView = { type: 'grid', mode: vMode };
+    }
+
+    populateSidebars();
+    applyS3dTheme((() => { try { return localStorage.getItem('engage_theme') === 'dark'; } catch (e) { return false; } })());
+    renderScene(true);
+    renderer.render(scene, camera);
+    if (params.get('capture') === '1') {
+      const img = new Image();
+      img.src = renderer.domElement.toDataURL('image/png');
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+      host.appendChild(img);
+    }
+    window.__STUDIO_READY = true;
+
+    if (params.get('capture') !== '1') {
+      (function animate() {
+        requestAnimationFrame(animate);
+        if (autoRotate) rootGroup.rotation.y += 0.004;
+        controls.update();
+        renderer.render(scene, camera);
+      })();
+    }
+  </script>
+</body>
+</html>

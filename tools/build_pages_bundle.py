@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""
+ENGAGE — THE YOUNGAGE | GitHub Pages Bundle Builder (`docs/`)
+
+Builds a clean, self-contained (~5.6 MB) static web deploy bundle inside ./docs/
+ready for GitHub Desktop -> Commit -> Push -> GitHub Pages!
+
+- Copies only the 4 studio HTML apps, data JS files, assets/, approved brand/, and sc_assets/
+- Copies ONLY the 6 required Three.js ES module files (2.28 MB) instead of node_modules/ (18.3 MB)
+- Rewrites importmaps inside docs/*.html ONLY (leaves workspace root HTML untouched)
+- Creates docs/index.html + docs/.nojekyll
+- Verifies 0 letterhead files and 0 broken local references inside docs/
+"""
+
+import re
+import shutil
+import sys
+from pathlib import Path
+from urllib.parse import unquote
+
+WS = Path(r"C:\Users\WELCOME\Documents\Venkatesh\PD")
+OUT = WS / "docs"
+NM_THREE = WS / "node_modules" / "three"
+
+HTML_FILES = [
+    "dashboard.html",
+    "smart_circuit_sandbox.html",
+    "smart_circuit_studio.html",
+    "studio3d.html",
+]
+JS_FILES = [
+    "catalog_index.js",
+    "smart_circuit_data.js",
+    "sc_activities_data.js",
+    "studio3d_data.js",
+]
+BRAND_ALLOWED = [
+    "Logo Transparent.png",
+    "Icon Watermark.png",
+    "Icon_Watermark_Subtle.png",
+]
+THREE_FILES = [
+    "build/three.module.js",
+    "build/three.core.js",
+    "examples/jsm/controls/OrbitControls.js",
+    "examples/jsm/loaders/GLTFLoader.js",
+    "examples/jsm/utils/BufferGeometryUtils.js",
+    "examples/jsm/utils/SkeletonUtils.js",
+]
+
+
+def main():
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    # 1. HTML (rewrite Three.js importmap inside docs/ ONLY)
+    for fn in HTML_FILES:
+        src = WS / fn
+        txt = src.read_text(encoding="utf-8")
+        txt = txt.replace("./node_modules/three/", "./vendor/three/")
+        (OUT / fn).write_text(txt, encoding="utf-8")
+
+    # Root entry redirect so GitHub Pages opens directly into the ERP Dashboard
+    (OUT / "index.html").write_text(
+        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>'
+        '<meta http-equiv="refresh" content="0; url=dashboard.html"/>'
+        '<title>ENGAGE — Robotics Studio</title></head>'
+        '<body><p>Opening <a href="dashboard.html">ENGAGE Robotics Studio</a>...</p></body></html>\n',
+        encoding="utf-8",
+    )
+    (OUT / ".nojekyll").write_text("", encoding="utf-8")
+
+    # 2. Data JS feeds
+    for fn in JS_FILES:
+        shutil.copy2(WS / fn, OUT / fn)
+
+    # 3. Styles, approved brand assets ONLY, and Smart Circuit GLB/SVG assets
+    shutil.copytree(WS / "assets", OUT / "assets")
+    (OUT / "brand").mkdir(parents=True, exist_ok=True)
+    for bf in BRAND_ALLOWED:
+        shutil.copy2(WS / "brand" / bf, OUT / "brand" / bf)
+    shutil.copytree(WS / "sc_assets", OUT / "sc_assets")
+
+    # 4. Minimal Three.js runtime (6 files = 2.28 MB)
+    for rel in THREE_FILES:
+        dst = OUT / "vendor" / "three" / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(NM_THREE / rel, dst)
+
+    # 5. Verify zero letterhead & zero broken local links inside docs/
+    errors = []
+    for p in OUT.glob("*.html"):
+        txt = p.read_text(encoding="utf-8")
+        if "ety_letterhead" in txt.lower():
+            errors.append(f"Letterhead reference in {p.name}")
+        for r in set(re.findall(r'(?:href|src)=["\']([^"\'#?]+)', txt)):
+            if r.startswith(("http", "data:", "${", "/api/")):
+                continue
+            if not (OUT / unquote(r)).exists():
+                errors.append(f"{p.name}: missing {r}")
+    if any("letterhead" in f.name.lower() for f in (OUT / "brand").iterdir()):
+        errors.append("Letterhead file found in docs/brand/")
+
+    total_bytes = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
+    file_count = sum(1 for f in OUT.rglob("*") if f.is_file())
+    print(f"Built docs/ bundle: {file_count} files, {total_bytes / 1024 / 1024:.2f} MB")
+    if errors:
+        print("ERRORS:", errors)
+        sys.exit(1)
+    print("CHECK PASSED: 0 broken links, 0 letterhead files, ready for GitHub Pages!")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect x="0" y="0" width="640" height="360" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
+  <rect x="18" y="16" width="604" height="44" rx="10" fill="#F1F5F9"/>
+  <text x="320" y="45" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" fill="#0F172A">SLIDER SWITCH • ON / OFF</text>
+  <g transform="translate(320,206) scale(0.86)">
+        <line x1="-260" y1="12" x2="-68" y2="12" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+        <line x1="68" y1="12" x2="260" y2="12" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="-68" cy="12" r="16" fill="none" stroke="#0F172A" stroke-width="12"/>
+        <circle cx="68" cy="12" r="16" fill="none" stroke="#0F172A" stroke-width="12"/>
+        <line x1="-58" y1="4" x2="54" y2="-46" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+        <line x1="-12" y1="-22" x2="-12" y2="-66" stroke="#0F172A" stroke-width="10" stroke-linecap="round"/>
+        <rect x="-32" y="-76" width="40" height="16" rx="5" fill="#0F172A"/>
+        </g>
+</svg>

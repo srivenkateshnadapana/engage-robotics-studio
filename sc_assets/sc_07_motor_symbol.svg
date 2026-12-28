@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect x="0" y="0" width="640" height="360" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
+  <rect x="18" y="16" width="604" height="44" rx="10" fill="#F1F5F9"/>
+  <text x="320" y="45" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" fill="#0F172A">MOTOR • DC MOTOR</text>
+  <g transform="translate(320,206) scale(0.86)">
+        <line x1="-260" y1="0" x2="-62" y2="0" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+        <line x1="62" y1="0" x2="260" y2="0" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="0" cy="0" r="60" fill="none" stroke="#0F172A" stroke-width="14"/>
+        <text x="0" y="24" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="70" font-weight="800" fill="#0F172A">M</text>
+        </g>
+</svg>

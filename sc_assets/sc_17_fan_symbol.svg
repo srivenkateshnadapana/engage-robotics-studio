@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect x="0" y="0" width="640" height="360" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
+  <rect x="18" y="16" width="604" height="44" rx="10" fill="#F1F5F9"/>
+  <text x="320" y="45" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" fill="#0F172A">FAN • 4-BLADE</text>
+  <g transform="translate(320,206) scale(0.86)">
+        <circle cx="0" cy="0" r="24" fill="#0F172A"/>
+        <path d="M 0 -20 C -40 -90, 40 -100, 12 -20 Z" fill="none" stroke="#0F172A" stroke-width="11"/>
+        <path d="M 20 0 C 90 -40, 100 40, 20 12 Z" fill="none" stroke="#0F172A" stroke-width="11"/>
+        <path d="M 0 20 C 40 90, -40 100, -12 20 Z" fill="none" stroke="#0F172A" stroke-width="11"/>
+        <path d="M -20 0 C -90 40, -100 -40, -20 -12 Z" fill="none" stroke="#0F172A" stroke-width="11"/>
+        </g>
+</svg>

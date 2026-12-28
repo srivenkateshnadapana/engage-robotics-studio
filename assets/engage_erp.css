@@ -1,0 +1,382 @@
+/* ==========================================================================
+   ENGAGE — THE YOUNGAGE | Enterprise ERP & CAD Design System
+   Single source of truth across Dashboard, Sandbox, and 3D Workbenches.
+   Zero neon / zero sci-fi / crisp industrial neutral light aesthetic.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+  /* Brand Palette (disciplined enterprise usage) */
+  --erp-blue: #0b70b8;
+  --erp-blue-hover: #085a96;
+  --erp-blue-soft: #eff6fb;
+  --erp-blue-border: #b8d7ee;
+  --erp-orange: #f37e20;
+  --erp-orange-soft: #fff5ec;
+  --erp-orange-text: #b45309;
+  --erp-orange-border: #f8cca6;
+  --erp-green: #5b9f22;
+  --erp-green-soft: #f1f8eb;
+  --erp-green-border: #c5e1aa;
+  --erp-danger: #c92a2a;
+  --erp-danger-soft: #fef2f2;
+  --erp-danger-border: #f5b8b8;
+  --erp-charcoal: #505355;
+
+  /* Neutral Enterprise Surfaces */
+  --erp-canvas: #f4f6f8;
+  --erp-surface: #ffffff;
+  --erp-surface-2: #f8fafc;
+  --erp-surface-3: #f1f4f7;
+  --erp-border: #dfe3e8;
+  --erp-border-strong: #c7ced6;
+
+  /* Text Hierarchy */
+  --erp-text: #0f172a;
+  --erp-text-2: #334155;
+  --erp-muted: #5b6470;
+  --erp-subtle: #748091;
+
+  /* Typography & Geometry */
+  --erp-font: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --erp-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --erp-radius: 6px;
+  --erp-radius-lg: 8px;
+  --erp-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --erp-shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --erp-header-h: 48px;
+  --erp-ribbon-h: 40px;
+
+  /* Legacy alias mappings so existing inline scripts keep working cleanly */
+  --bg: var(--erp-canvas);
+  --surface: var(--erp-surface);
+  --surface-2: var(--erp-surface-2);
+  --panel: var(--erp-surface);
+  --panel-2: var(--erp-surface-2);
+  --border: var(--erp-border);
+  --text: var(--erp-text);
+  --muted: var(--erp-muted);
+  --accent: var(--erp-blue);
+  --accent-soft: var(--erp-blue-soft);
+  --orange: var(--erp-orange);
+  --ok: var(--erp-green);
+  --ok-soft: var(--erp-green-soft);
+  --warn: var(--erp-orange-text);
+  --warn-soft: var(--erp-orange-soft);
+  --info: var(--erp-blue);
+  --info-soft: var(--erp-blue-soft);
+  --bad: var(--erp-danger);
+  --bad-soft: var(--erp-danger-soft);
+  --danger: var(--erp-danger);
+  --danger-soft: var(--erp-danger-soft);
+  --radius: var(--erp-radius-lg);
+  --vp-bg: #eef2f6;
+}
+
+html { color-scheme: light; }
+html.dark-root { color-scheme: dark; }
+
+/* Neutral matte enterprise charcoal Dark Mode (ZERO neon / ZERO blue-black sci-fi tint) */
+body.dark {
+  color-scheme: dark;
+  --erp-canvas: #18181b;
+  --erp-surface: #202024;
+  --erp-surface-2: #27272c;
+  --erp-surface-3: #2f2f36;
+  --erp-border: #36363e;
+  --erp-border-strong: #464650;
+  --erp-text: #f1f2f4;
+  --erp-text-2: #d4d4d8;
+  --erp-muted: #a1a1aa;
+  --erp-subtle: #8b8b96;
+  --erp-blue: #3b82c4;
+  --erp-blue-hover: #4e93d4;
+  --erp-blue-soft: rgba(59, 130, 196, 0.16);
+  --erp-blue-border: rgba(59, 130, 196, 0.38);
+  --erp-green: #6fb33b;
+  --erp-green-soft: rgba(111, 179, 59, 0.14);
+  --erp-green-border: rgba(111, 179, 59, 0.34);
+  --erp-orange-soft: rgba(243, 126, 32, 0.14);
+  --erp-orange-text: #f59e0b;
+  --erp-orange-border: rgba(243, 126, 32, 0.34);
+  --erp-danger-soft: rgba(220, 38, 38, 0.15);
+  --erp-danger-border: rgba(220, 38, 38, 0.38);
+  --vp-bg: #1e1e22;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  font-family: var(--erp-font);
+  background: var(--erp-canvas);
+  color: var(--erp-text);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Crisp subtle scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c5ccd5; border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: #9aa5b4; border: 2px solid transparent; background-clip: content-box; }
+body.dark ::-webkit-scrollbar-thumb { background: #3b4757; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--erp-mono); }
+
+/* ==========================================================================
+   Global ERP Top Header (Shared across ALL 4 interfaces)
+   ========================================================================== */
+.erp-topbar {
+  height: var(--erp-header-h);
+  min-height: var(--erp-header-h);
+  background: var(--erp-surface);
+  border-bottom: 1px solid var(--erp-border);
+  box-shadow: inset 0 -2px 0 0 var(--erp-orange);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 30;
+}
+
+.erp-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.erp-brand img { height: 26px; width: auto; display: block; }
+.erp-brand-div { width: 1px; height: 22px; background: var(--erp-border); flex-shrink: 0; }
+.erp-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--erp-muted);
+}
+.erp-crumb strong {
+  color: var(--erp-text);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.erp-crumb .slash { color: var(--erp-border-strong); font-weight: 400; }
+
+/* Segmented Global Module Switcher */
+.erp-module-nav {
+  display: inline-flex;
+  align-items: center;
+  background: var(--erp-surface-3);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  padding: 2px;
+  gap: 2px;
+}
+.erp-module-nav a {
+  text-decoration: none;
+  color: var(--erp-muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 11px;
+  border-radius: 4px;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.erp-module-nav a:hover {
+  color: var(--erp-text);
+  background: rgba(15, 23, 42, 0.04);
+}
+body.dark .erp-module-nav a:hover { background: rgba(255, 255, 255, 0.06); }
+.erp-module-nav a.is-active {
+  background: var(--erp-surface);
+  color: var(--erp-blue);
+  font-weight: 600;
+  box-shadow: var(--erp-shadow-sm);
+}
+
+.erp-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Secondary Workbench Action Ribbon (Grouped CAD/3D Tools)
+   ========================================================================== */
+.erp-ribbon {
+  min-height: var(--erp-ribbon-h);
+  background: var(--erp-surface-2);
+  border-bottom: 1px solid var(--erp-border);
+  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  z-index: 20;
+}
+.erp-ribbon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  margin-right: 4px;
+  border-right: 1px solid var(--erp-border);
+}
+.erp-ribbon-group:last-child { border-right: none; padding-right: 0; margin-right: 0; }
+.erp-ribbon-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--erp-subtle);
+  margin-right: 4px;
+  user-select: none;
+}
+
+/* ==========================================================================
+   Buttons, Inputs, Selects (Crisp ERP Controls)
+   ========================================================================== */
+.erp-btn,
+button.erp-btn,
+a.erp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--erp-radius);
+  border: 1px solid var(--erp-border-strong);
+  background: var(--erp-surface);
+  color: var(--erp-text-2);
+  font-family: var(--erp-font);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.erp-btn:hover {
+  border-color: var(--erp-blue);
+  color: var(--erp-blue);
+  background: var(--erp-blue-soft);
+}
+.erp-btn:focus-visible {
+  outline: 2px solid var(--erp-blue);
+  outline-offset: 1px;
+}
+.erp-btn.primary {
+  background: var(--erp-blue);
+  border-color: var(--erp-blue);
+  color: #ffffff;
+}
+.erp-btn.primary:hover {
+  background: var(--erp-blue-hover);
+  border-color: var(--erp-blue-hover);
+  color: #ffffff;
+}
+.erp-btn.accent {
+  background: var(--erp-orange);
+  border-color: var(--erp-orange);
+  color: #ffffff;
+}
+.erp-btn.accent:hover {
+  filter: brightness(0.94);
+  color: #ffffff;
+}
+.erp-btn.danger {
+  background: var(--erp-danger-soft);
+  border-color: var(--erp-danger-border);
+  color: var(--erp-danger);
+}
+.erp-btn.danger:hover {
+  background: var(--erp-danger);
+  border-color: var(--erp-danger);
+  color: #ffffff;
+}
+.erp-btn.active {
+  background: var(--erp-blue);
+  border-color: var(--erp-blue);
+  color: #ffffff;
+}
+.erp-btn.sm { height: 25px; padding: 0 8px; font-size: 11px; }
+.erp-btn.lg { height: 32px; padding: 0 13px; font-size: 12.5px; }
+
+.erp-select,
+.erp-input {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: var(--erp-radius);
+  border: 1px solid var(--erp-border-strong);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  font-family: var(--erp-font);
+  font-size: 11.5px;
+  outline: none;
+}
+.erp-select:focus,
+.erp-input:focus {
+  border-color: var(--erp-blue);
+  box-shadow: 0 0 0 2px rgba(11, 112, 184, 0.14);
+}
+.erp-select.sm { height: 25px; font-size: 11px; }
+
+/* Status Badges (Compact, crisp, non-flashy) */
+.erp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.erp-badge.ok { background: var(--erp-green-soft); color: var(--erp-green); border-color: var(--erp-green-border); }
+.erp-badge.warn { background: var(--erp-orange-soft); color: var(--erp-orange-text); border-color: var(--erp-orange-border); }
+.erp-badge.info { background: var(--erp-blue-soft); color: var(--erp-blue); border-color: var(--erp-blue-border); }
+.erp-badge.bad { background: var(--erp-danger-soft); color: var(--erp-danger); border-color: var(--erp-danger-border); }
+.erp-badge.neutral { background: var(--erp-surface-3); color: var(--erp-muted); border-color: var(--erp-border); }
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--erp-subtle);
+  flex-shrink: 0;
+}
+.status-dot.live { background: var(--erp-green); }
+.status-dot.off { background: var(--erp-orange); }
+
+/* Precision light engineering viewport dot-grid (subtle, CAD-grade, zero neon) */
+.erp-cad-bg {
+  background-color: #eef2f6;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+body.dark .erp-cad-bg {
+  background-color: #1e1e22;
+  background-image: radial-gradient(#34343c 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Section Label inside inspector rails (Stitch 12px legibility floor) */
+.erp-sec-hd {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--erp-subtle);
+  margin: 8px 0 3px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--erp-border);
+}
+.erp-sec-hd:first-child { margin-top: 0; }

@@ -1,0 +1,78 @@
+{
+  "project_name": "Robotics Manual Studio (Hybrid Phase 1)",
+  "version": "0.1.0",
+  "data_root": "D:\\RoboticsStudio",
+  "paths": {
+    "components": "D:\\RoboticsStudio\\components",
+    "products": "D:\\RoboticsStudio\\products",
+    "curriculum": "D:\\RoboticsStudio\\curriculum",
+    "exports": "D:\\RoboticsStudio\\exports",
+    "cache": "D:\\RoboticsStudio\\cache"
+  },
+  "providers": {
+    "mode": "hybrid",
+    "photo_to_3d": {
+      "active": "cloud_api",
+      "options": {
+        "cloud_api": {
+          "provider": "tripo3d_or_meshy",
+          "api_key_env": "PHOTO3D_API_KEY",
+          "note": "Best for this laptop (no CUDA GPU). Converts multi-angle photos into textured .glb saved permanently on D:."
+        },
+        "cloud_gpu": {
+          "provider": "runpod_or_colab",
+          "note": "Batch-convert many parts at once using Hunyuan3D / TRELLIS / Meshroom on rented GPU."
+        },
+        "local": {
+          "provider": "meshroom_or_hunyuan3d",
+          "requires": "NVIDIA RTX GPU (12-24 GB VRAM) + 32-64 GB RAM",
+          "note": "Flip to this later when you upgrade hardware for 100% offline conversion."
+        }
+      }
+    },
+    "ai_reasoning_and_rewriting": {
+      "active": "cloud_api",
+      "options": {
+        "cloud_api": {
+          "provider": "gemini_or_openai",
+          "api_key_env": "AI_API_KEY",
+          "note": "Fast, high-quality multimodal part recognition, assembly step suggestions, and Grade 1-10 rewriting."
+        },
+        "local": {
+          "provider": "ollama",
+          "model": "qwen2.5-vl / llama3",
+          "note": "Switch to local once you add a dedicated GPU (or use tiny 3B-7B models slowly on CPU)."
+        }
+      }
+    },
+    "assembly_viewer_and_renderer": {
+      "active": "local_webgl",
+      "options": {
+        "local_webgl": {
+          "engine": "three.js",
+          "note": "Runs smoothly offline on Intel Iris Xe with .glb models."
+        },
+        "local_blender": {
+          "engine": "blender_python_headless",
+          "note": "Optional higher-quality orthographic/exploded step illustrations (CPU render)."
+        }
+      }
+    },
+    "publishing": {
+      "active": "local",
+      "targets": [
+        { "id": "pdf_digital", "engine": "typst_or_weasyprint", "dpi": 150, "color": "RGB" },
+        { "id": "pdf_print_book", "engine": "typst_pdf_x", "dpi": 300, "color": "CMYK", "bleed_mm": 3 },
+        { "id": "epub3", "engine": "pandoc_or_custom_epub", "fixed_layout": true },
+        { "id": "html_interactive", "engine": "static_bundle_threejs" },
+        { "id": "docx", "engine": "python_docx_or_pandoc" }
+      ]
+    }
+  },
+  "photo_capture_rules": {
+    "min_photos_recommended": 4,
+    "ideal_photos_photogrammetry": 24,
+    "supported_image_exts": [".jpg", ".jpeg", ".png", ".webp"],
+    "supported_model_exts": [".glb", ".gltf", ".stl", ".obj", ".step", ".stp"]
+  }
+}

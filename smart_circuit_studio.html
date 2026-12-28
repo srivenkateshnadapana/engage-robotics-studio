@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>ENGAGE — Smart Circuit 3D Studio (21 Modules &amp; 50 Activities)</title>
+  <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; height: 100vh; overflow: hidden;
+      background: var(--erp-canvas); color: var(--erp-text);
+      display: grid; grid-template-rows: var(--erp-header-h) auto 1fr;
+    }
+    .erp-ribbon button {
+      height: 26px; padding: 0 8px; border-radius: 5px;
+      border: 1px solid var(--erp-border-strong); background: var(--erp-surface);
+      color: var(--erp-text-2); font-family: var(--erp-font);
+      font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .erp-ribbon button:hover { border-color: var(--erp-blue); color: var(--erp-blue); background: var(--erp-blue-soft); }
+    .erp-ribbon button.primary { background: var(--erp-blue); color: #fff; border-color: var(--erp-blue); }
+    .erp-ribbon button.primary:hover { background: var(--erp-blue-hover); color: #fff; }
+    .workspace { display: grid; grid-template-columns: 268px 1fr 308px; min-height: 0; overflow: hidden; }
+    aside {
+      background: var(--erp-surface); border-right: 1px solid var(--erp-border);
+      overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    aside.right { border-right: none; border-left: 1px solid var(--erp-border); gap: 9px; }
+    .side-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+      background: var(--erp-surface-3); border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius); padding: 2px;
+      position: sticky; top: -10px; z-index: 2;
+    }
+    .side-tab {
+      border: none; background: transparent; color: var(--erp-muted);
+      padding: 5px 8px; font-size: 11.5px; font-weight: 600;
+      border-radius: 4px; text-align: center; cursor: pointer;
+    }
+    .side-tab.active {
+      background: var(--erp-surface); color: var(--erp-blue);
+      box-shadow: var(--erp-shadow-sm);
+    }
+    .grade-pills { display: flex; gap: 3px; flex-wrap: wrap; margin-bottom: 5px; }
+    .grade-pills button {
+      padding: 3px 6px; font-size: 10.5px; font-weight: 600; border-radius: 4px;
+      border: 1px solid var(--erp-border); background: var(--erp-surface-2);
+      color: var(--erp-text-2); cursor: pointer;
+    }
+    .grade-pills button:hover { border-color: var(--erp-blue); color: var(--erp-blue); }
+    .grade-pills button.active { background: var(--erp-blue); color: #fff; border-color: var(--erp-blue); }
+    .search-box {
+      width: 100%; height: 28px; padding: 0 9px; border-radius: 5px;
+      border: 1px solid var(--erp-border-strong); background: var(--erp-surface);
+      color: var(--erp-text); font-size: 11.5px; margin-bottom: 5px; outline: none;
+    }
+    .search-box:focus { border-color: var(--erp-blue); box-shadow: 0 0 0 2px rgba(11,112,184,0.14); }
+    .sec-title {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--erp-subtle); font-weight: 700; margin: 4px 0;
+      padding-bottom: 4px; border-bottom: 1px solid var(--erp-border);
+    }
+    .item-btn {
+      width: 100%; text-align: left; padding: 7px 9px; border-radius: 5px;
+      background: var(--erp-surface); border: 1px solid var(--erp-border);
+      border-left: 3px solid transparent; color: var(--erp-text-2);
+      display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; font-family: var(--erp-font);
+    }
+    .item-btn:hover { background: var(--erp-surface-2); border-color: var(--erp-border-strong); }
+    .item-btn.act { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .item-btn .sub { font-size: 10.5px; color: var(--erp-subtle); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .item-btn.selected {
+      background: var(--erp-blue-soft); border-color: var(--erp-blue-border);
+      border-left-color: var(--erp-blue); color: var(--erp-blue);
+    }
+    .swatch { width: 11px; height: 11px; border-radius: 3px; border: 1px solid rgba(15,23,42,0.2); flex-shrink: 0; }
+    .vp {
+      position: relative; overflow: hidden;
+      background-color: #eef2f6;
+      background-image: linear-gradient(rgba(148,163,184,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    body.dark .vp {
+      background-color: #1e1e22;
+      background-image: linear-gradient(rgba(161,161,170,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(161,161,170,0.08) 1px, transparent 1px);
+    }
+    #canvasHost { width: 100%; height: 100%; }
+    .hud {
+      position: absolute; top: 12px; left: 14px;
+      background: var(--erp-surface); border: 1px solid var(--erp-border-strong);
+      border-left: 3px solid var(--erp-blue);
+      border-radius: 5px; padding: 6px 11px; font-size: 12px; font-weight: 600;
+      color: var(--erp-text); box-shadow: var(--erp-shadow-sm);
+    }
+    .sym-card {
+      background: var(--erp-surface); border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius); padding: 8px;
+    }
+    .sym-card img { width: 100%; height: auto; display: block; border-radius: 4px; }
+    .meta-box {
+      background: var(--erp-surface-2); border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius); padding: 10px; font-size: 11.8px; line-height: 1.5;
+      color: var(--erp-text-2);
+    }
+    .bom-list { margin: 4px 0 0; padding-left: 16px; font-size: 11.3px; color: var(--erp-text-2); }
+    .step-row {
+      background: var(--erp-surface); border: 1px solid var(--erp-border);
+      border-left: 3px solid transparent;
+      border-radius: 5px; padding: 7px 9px; margin-bottom: 5px; font-size: 11.3px; line-height: 1.4;
+      color: var(--erp-text-2); cursor: pointer;
+    }
+    .step-row:hover { background: var(--erp-surface-2); border-color: var(--erp-border-strong); }
+    .step-row.active { background: var(--erp-blue-soft); border-color: var(--erp-blue-border); border-left-color: var(--erp-blue); color: var(--erp-text); }
+    .step-row strong { color: var(--erp-blue); }
+    .sc-hud-bottom {
+      position: absolute; bottom: 12px; left: 14px; right: 14px;
+      background: var(--erp-surface); border: 1px solid var(--erp-border-strong);
+      box-shadow: var(--erp-shadow-sm); border-radius: var(--erp-radius);
+      padding: 6px 11px; display: none; flex-wrap: wrap; align-items: center;
+      gap: 10px; font-size: 11.5px; color: var(--erp-text-2); z-index: 4;
+    }
+    .sc-hud-bottom.show { display: flex; }
+    .sc-hud-bottom button {
+      height: 24px; padding: 0 7px; border-radius: 4px;
+      border: 1px solid var(--erp-border-strong); background: var(--erp-surface-2);
+      color: var(--erp-text-2); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .sc-hud-bottom button:hover { border-color: var(--erp-blue); color: var(--erp-blue); }
+    .sc-hud-group { display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+    .sc-hud-group input[type="range"] { width: 78px; accent-color: var(--erp-blue); }
+    body.capture .sc-hud-bottom { display: none !important; }
+    .badge {
+      display: inline-block; padding: 2px 6px; border-radius: 4px;
+      font-size: 10.5px; font-weight: 600; margin-right: 4px; margin-bottom: 3px;
+      background: var(--erp-blue-soft); color: var(--erp-blue);
+      border: 1px solid var(--erp-blue-border);
+    }
+    .badge.mag { background: var(--erp-surface-3); color: var(--erp-charcoal); border-color: var(--erp-border); }
+    .badge.ok { background: var(--erp-green-soft); color: var(--erp-green); border-color: var(--erp-green-border); }
+    body.capture .erp-topbar, body.capture .erp-ribbon, body.capture aside { display: none !important; }
+    body.capture { grid-template-rows: 1fr; }
+    body.capture .workspace { grid-template-columns: 1fr; height: 100vh; }
+    body.capture.clean .hud { display: none !important; }
+    @media (max-width: 1100px) { .erp-module-nav { display: none; } }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Unified 48px Global ERP Header -->
+  <header class="erp-topbar">
+    <div class="erp-brand">
+      <img src="brand/Logo%20Transparent.png" alt="ENGAGE The Youngage" />
+      <span class="erp-brand-div"></span>
+      <div class="erp-crumb">
+        <span>Robotics Studio</span>
+        <span class="slash">/</span>
+        <strong>Smart Circuit 3D</strong>
+      </div>
+    </div>
+
+    <nav class="erp-module-nav" aria-label="Studio Modules">
+      <a href="dashboard.html">Overview</a>
+      <a href="smart_circuit_sandbox.html">Circuit Sandbox</a>
+      <a href="smart_circuit_studio.html" class="is-active">Smart Circuit 3D</a>
+      <a href="studio3d.html">Straws &amp; Sticks 3D</a>
+    </nav>
+
+    <div class="erp-top-right">
+      <button id="btnThemeSc3d" class="erp-btn">Dark</button>
+      <a href="smart_circuit_sandbox.html" class="erp-btn primary">Open Sandbox</a>
+    </div>
+  </header>
+
+  <!-- Secondary Grouped 3D Action Ribbon -->
+  <div class="erp-ribbon" role="toolbar" aria-label="3D Controls">
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+      <div class="erp-ribbon-group">
+        <span class="erp-ribbon-lbl">View</span>
+        <button id="btnGrid" class="primary">All 21</button>
+        <button id="btnTop">Top</button>
+        <button id="btnIso">Iso</button>
+        <button id="btnFit" title="Fit Entire Model">Fit</button>
+        <button id="btnZoomIn" title="Zoom In">＋</button>
+        <button id="btnZoomOut" title="Zoom Out">－</button>
+        <button id="btnRotL" title="Rotate View Left 20°">↶</button>
+        <button id="btnRotR" title="Rotate View Right 20°">↷</button>
+        <button id="btnRotate">Auto-Rotate</button>
+      </div>
+      <div class="erp-ribbon-group">
+        <span class="erp-ribbon-lbl">Inspect</span>
+        <button id="btnFocusPow" title="Close-up of 9V Battery, OTG &amp; USB Power Leads">Power Chain</button>
+        <button id="btnFocusStack" title="Low side close-up of magnetic ring stacking">Inspect Stack</button>
+        <button id="btnToggleOtg3d" title="Separate or plug the white OTG socket into black USB-A">🔌 Unplug OTG</button>
+        <button id="btnLightMode" style="display:none;" title="Switch LDR light source: Dark / Natural Sunlight / Man-Made Torch">🌑 LDR: Dark</button>
+      </div>
+    </div>
+    <div class="erp-ribbon-group" style="margin-left:auto;">
+      <span class="erp-ribbon-lbl">Export</span>
+      <button id="btnSnap">Save PNG</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <aside>
+      <div class="side-tabs">
+        <button id="tabActs" class="side-tab active">Activities (50)</button>
+        <button id="tabComps" class="side-tab">Components (21)</button>
+      </div>
+      <div id="actsPane">
+        <div class="grade-pills" id="gradePills">
+          <button data-g="all" class="active">All</button>
+          <button data-g="1">G1</button><button data-g="2">G2</button><button data-g="3">G3</button>
+          <button data-g="4">G4</button><button data-g="5">G5</button><button data-g="6">G6</button>
+          <button data-g="7">G7</button><button data-g="8">G8</button><button data-g="9">G9</button>
+          <button data-g="10">G10</button>
+        </div>
+        <input id="actSearch" class="search-box" type="text" placeholder="Search activity name or #..." />
+        <div id="actList" style="display:flex;flex-direction:column;gap:4px;"></div>
+      </div>
+      <div id="compsPane" style="display:none;flex-direction:column;gap:4px;">
+        <div class="sec-title">Smart Circuit Components (21)</div>
+        <div id="list" style="display:flex;flex-direction:column;gap:4px;"></div>
+      </div>
+    </aside>
+    <div class="vp">
+      <div id="canvasHost"></div>
+      <div class="hud" id="hud">Loading Smart Circuit 3D Studio...</div>
+      <div class="sc-hud-bottom" id="scHudBottom">
+        <div class="sc-hud-group">
+          <span>Layout</span>
+          <div style="display:inline-flex;background:var(--erp-surface-3);border:1px solid var(--erp-border);border-radius:4px;padding:2px;gap:2px;" id="scLayoutSeg">
+            <button type="button" data-lv="assembled" style="height:20px;border:none;background:var(--erp-surface);color:var(--erp-blue);box-shadow:var(--erp-shadow-sm);">Assembled</button>
+            <button type="button" data-lv="exploded" style="height:20px;border:none;background:transparent;color:var(--erp-muted);">Exploded</button>
+            <button type="button" data-lv="circle" style="height:20px;border:none;background:transparent;color:var(--erp-muted);">Flat-Lay</button>
+          </div>
+        </div>
+        <div class="sc-hud-group">
+          <span>Step</span>
+          <button type="button" id="scStepPrev" title="Previous Step">‹</button>
+          <input type="range" id="scStepSlider" min="1" max="4" value="4" />
+          <button type="button" id="scStepNext" title="Next Step">›</button>
+          <strong id="scStepVal">All</strong>
+        </div>
+        <div class="sc-hud-group">
+          <span>Explode</span>
+          <input type="range" id="scExplodeSlider" min="0" max="100" value="0" />
+          <strong id="scExplodeVal">0%</strong>
+        </div>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:11px;">
+          <input type="checkbox" id="scHighlightChk" checked /> Highlight step
+        </label>
+        <button type="button" id="scStepAll" style="margin-left:auto;">All</button>
+      </div>
+    </div>
+    <aside class="right" id="infoPanel">
+      <div class="sec-title">Assembly Inspector</div>
+      <div class="meta-box">Select any of the <strong>50 Activities</strong> to view its 3D assembly on the 9×7 yellow magnet base plate, or switch to <strong>Components (21)</strong> to inspect each individual module and its 2D schematic symbol.</div>
+    </aside>
+  </div>
+
+  <script src="smart_circuit_data.js"></script>
+  <script src="sc_activities_data.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('capture') === '1') document.body.classList.add('capture');
+    if (params.get('clean') === '1') document.body.classList.add('clean');
+
+    const ITEMS = window.SMART_CIRCUIT_DATA || [];
+    const ITEM_BY_ID = Object.fromEntries(ITEMS.map(x => [x.id, x]));
+    const ACTIVITIES = window.SC_ACTIVITIES || [];
+
+    // Exact 9x7 magnet baseplate pad geometry (matches generate_smart_circuit_diagrams.py & generate_smart_circuit_3d.py)
+    const BP_W = 0.88, BP_D = 0.68, PLATE_TOP_Y = 0.038;
+    const PAD_PITCH_X = BP_W * ((1024 - 2 * 86) / 1024) / 8; // ~0.09152
+    const PAD_PITCH_Z = BP_D * ((796 - 2 * 78) / 796) / 6;   // ~0.09112
+    const MOD_SCALE = PAD_PITCH_X / 0.48;                     // ~0.19067
+    // Vertical stack step = distance from bottom magnet face (-0.008) to top magnet face (+0.095) * MOD_SCALE
+    const STACK_STEP_Y = 0.103 * MOD_SCALE;                   // ~0.01964
+    const padKey = p => `${p[0]},${p[1]}`;
+    const padToWorld = (c, r, y = PLATE_TOP_Y) => new THREE.Vector3((c - 4) * PAD_PITCH_X, y, (r - 3) * PAD_PITCH_Z);
+
+    const host = document.getElementById('canvasHost');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, host.clientWidth / host.clientHeight, 0.005, 150);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.zoomSpeed = 0.65;
+    controls.panSpeed = 0.75;
+    controls.rotateSpeed = 0.75;
+    controls.zoomToCursor = true;
+    controls.screenSpacePanning = true;
+    controls.maxPolarAngle = Math.PI * 0.96;
+
+    // Dynamically adjust camera near/far while zooming so components NEVER get clipped or cut!
+    function syncClipPlanes() {
+      const dist = camera.position.distanceTo(controls.target);
+      const nextNear = THREE.MathUtils.clamp(dist * 0.015, 0.002, 0.25);
+      const nextFar = Math.max(80, dist * 16);
+      if (Math.abs(camera.near - nextNear) > 0.001 || Math.abs(camera.far - nextFar) > 1) {
+        camera.near = nextNear;
+        camera.far = nextFar;
+        camera.updateProjectionMatrix();
+      }
+    }
+    controls.addEventListener('change', syncClipPlanes);
+
+    let lastViewMode = 'iso';
+    let lastSingleItem = false;
+    let activeFanMesh = null;
+    let activePotMesh = null;
+    let pot3dPct = 50;
+    let activeRgbMeshes = []; // { mesh, mat, halo } for live R->G->B cycling!
+    let otg3dGroup = null;
+    let otg3dConnected = true;
+    // Progressive Step-by-Step 3D Assembly state (matches studio3d.html!)
+    let scParts = []; // { obj, step, basePos, flatPos, level, kind, matBackups }
+    let scActiveStep = 99;
+    let scMaxStep = 4;
+    let scExplode = 0;
+    let scLayoutMode = 'assembled';
+    let scHighlight = true;
+    let scCurrentMeta = null;
+
+    function snapshotMats(obj) {
+      const list = [];
+      obj.traverse(m => {
+        if (m.isMesh && m.material && !m.userData.skipDim) {
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          const cloned = mats.map(mt => mt.clone());
+          m.material = Array.isArray(m.material) ? cloned : cloned[0];
+          cloned.forEach(c => list.push({
+            mat: c,
+            origOpacity: c.opacity ?? 1,
+            origTransparent: Boolean(c.transparent),
+            origEmissive: c.emissive ? c.emissive.getHex() : 0,
+            origEmInt: c.emissiveIntensity ?? 0,
+          }));
+        }
+      });
+      return list;
+    }
+
+    function applyScStepState(fit = false) {
+      if (!scParts.length) return;
+      const effExp = scLayoutMode === 'exploded' ? Math.max(0.45, scExplode) : scExplode;
+      const isAll = scActiveStep >= scMaxStep;
+      scParts.forEach(p => {
+        const vis = p.step <= scActiveStep;
+        p.obj.visible = vis;
+        if (!vis) return;
+        if (scLayoutMode === 'circle' && p.flatPos) {
+          p.obj.position.copy(p.flatPos);
+        } else {
+          p.obj.position.copy(p.basePos);
+          if (effExp > 0) {
+            if (p.kind === 'mod') p.obj.position.y += (p.level + 0.5) * 0.095 * effExp;
+            else if (p.kind === 'lead') p.obj.position.y += 0.14 * effExp;
+            else if (p.kind === 'bat') p.obj.position.x -= 0.12 * effExp;
+          }
+        }
+        const isAct = scHighlight && !isAll && p.step === scActiveStep && p.kind !== 'plate';
+        const isPrev = scHighlight && !isAll && p.step < scActiveStep && p.kind !== 'plate';
+        p.matBackups.forEach(mb => {
+          if (isPrev) {
+            mb.mat.transparent = true;
+            mb.mat.opacity = Math.min(mb.origOpacity, 0.34);
+            if (mb.mat.emissive) { mb.mat.emissive.setHex(mb.origEmissive); mb.mat.emissiveIntensity = mb.origEmInt * 0.4; }
+          } else if (isAct) {
+            mb.mat.transparent = mb.origTransparent;
+            mb.mat.opacity = mb.origOpacity;
+            if (mb.mat.emissive) { mb.mat.emissive.setHex(0x0b70b8); mb.mat.emissiveIntensity = 0.28; }
+          } else {
+            mb.mat.transparent = mb.origTransparent;
+            mb.mat.opacity = mb.origOpacity;
+            if (mb.mat.emissive) { mb.mat.emissive.setHex(mb.origEmissive); mb.mat.emissiveIntensity = mb.origEmInt; }
+          }
+        });
+      });
+      const sl = document.getElementById('scStepSlider');
+      const sv = document.getElementById('scStepVal');
+      if (sl) { sl.max = scMaxStep; sl.value = Math.min(scActiveStep, scMaxStep); }
+      if (sv) sv.textContent = isAll ? `${scMaxStep}/${scMaxStep} (All)` : `${scActiveStep}/${scMaxStep}`;
+      document.querySelectorAll('#infoPanel .step-row').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.step) === scActiveStep);
+      });
+      if (scCurrentMeta && !isAll) {
+        const stObj = (scCurrentMeta.steps || []).find(x => x.step === scActiveStep);
+        if (stObj) document.getElementById('hud').textContent = `Step ${stObj.step}/${scMaxStep}: ${stObj.title.slice(0, 78)}${stObj.title.length > 78 ? '…' : ''}`;
+      } else if (scCurrentMeta) {
+        document.getElementById('hud').textContent = `#${String(scCurrentMeta.num).padStart(2,'0')} ${scCurrentMeta.name} • Direct Magnetic Ring Snap`;
+      }
+      if (fit) fitCam(rootGroup, scLayoutMode === 'circle' ? 'top' : lastViewMode);
+    }
+    const otgTargetX = () => otg3dConnected ? 0 : -0.095;
+    let ldr3dMode = 'sun'; // 'dark' | 'sun' | 'torch'
+    let ldrBeamGroup = null;
+    let currentHasLdr = false;
+    let currentLdrMode = null; // 'dark_on_shunt' | 'light_on_series' | 'zone_only' | null
+    function applyLdr3dState(updateHud = false) {
+      const lBtn = document.getElementById('btnLightMode');
+      if (!lBtn) return;
+      lBtn.style.display = currentHasLdr ? 'inline-block' : 'none';
+      if (!currentHasLdr) return;
+      const isDark = ldr3dMode === 'dark';
+      const srcName = isDark ? 'Dark' : (ldr3dMode === 'torch' ? 'Torch' : 'Sunlight');
+      const icon = isDark ? '🌑' : (ldr3dMode === 'torch' ? '🔦' : '☀️');
+      let stateTag = isDark ? 'OFF' : 'ON';
+      let hudMsg = '';
+      if (currentLdrMode === 'dark_on_shunt') {
+        stateTag = isDark ? 'ON' : 'OFF';
+        hudMsg = isDark
+          ? 'Dark-ON Shunt: LDR in Darkness (50 kΩ) → Street Light / Sunset LED ON!'
+          : `${srcName} on LDR (~100 Ω) → Current shunted, LED turns OFF automatically!`;
+      } else if (currentLdrMode === 'zone_only') {
+        stateTag = isDark ? 'Zone C OFF' : 'Zone C ON';
+        hudMsg = isDark
+          ? 'Capstone #50: Zone C (LDR→Buzzer) OFF in Dark; Fan & RGB remain ON.'
+          : `Capstone #50: ${srcName} on LDR → Zone C Buzzer ACTIVE (all 4 zones energized)!`;
+      } else {
+        hudMsg = isDark
+          ? 'LDR in Darkness (50 kΩ) → Circuit OFF! Click Light button to shine Sun/Torch.'
+          : `${srcName} on LDR → Circuit ACTIVE!`;
+      }
+      lBtn.textContent = `${icon} LDR: ${srcName} (${stateTag})`;
+      if (ldrBeamGroup) {
+        ldrBeamGroup.visible = !isDark;
+        const em = ldrBeamGroup.getObjectByName('emitter');
+        const cn = ldrBeamGroup.getObjectByName('cone');
+        if (em) em.material.color.setHex(ldr3dMode === 'torch' ? 0xf59e0b : 0xfde047);
+        if (cn) cn.material.color.setHex(ldr3dMode === 'torch' ? 0xfef3c7 : 0xfef08a);
+      }
+      if (updateHud) document.getElementById('hud').textContent = hudMsg;
+    }
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.3));
+    const d1 = new THREE.DirectionalLight(0xffffff, 1.35); d1.position.set(4, 10, 5); scene.add(d1);
+    const d2 = new THREE.DirectionalLight(0xbae6fd, 0.6); d2.position.set(-5, 5, -4); scene.add(d2);
+    const sc3dGridLight = () => new THREE.GridHelper(12, 24, 0x94a3b8, 0xcbd5e1);
+    const sc3dGridDark = () => new THREE.GridHelper(12, 24, 0x3f3f46, 0x27272c);
+    let sc3dGrid = sc3dGridLight();
+    scene.add(sc3dGrid);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+    const loader = new GLTFLoader();
+    const glbCache = new Map();
+    let autoRotate = false;
+
+    function loadGlb(url) {
+      if (!glbCache.has(url)) {
+        glbCache.set(url, new Promise((resolve, reject) => loader.load(url, g => resolve(g.scene), undefined, reject)));
+      }
+      return glbCache.get(url).then(s => s.clone(true));
+    }
+
+    function fitCam(grp, mode = 'iso') {
+      lastViewMode = mode;
+      const box = new THREE.Box3().setFromObject(grp);
+      if (box.isEmpty()) return;
+      const c = box.getCenter(new THREE.Vector3());
+      const s = box.getSize(new THREE.Vector3());
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      const radius = Math.max(sphere.radius, 0.18);
+
+      // Compute exact camera distance using BOTH vertical & horizontal FOV so NOTHING gets cropped!
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(0.4, camera.aspect));
+      const minHalfFov = Math.min(vFov / 2, hFov / 2);
+
+      let dir;
+      if (mode === 'top') dir = new THREE.Vector3(0, 1, 0.015).normalize();
+      else if (mode === 'stack') dir = new THREE.Vector3(0.18, 0.30, 0.94).normalize();
+      else if (mode === 'power') dir = new THREE.Vector3(-0.35, 0.45, 0.82).normalize();
+      else dir = new THREE.Vector3(0.46, 0.72, 0.88).normalize();
+
+      // Project bounding box extents onto camera's right, up, and view axes
+      const upRef = Math.abs(dir.y) > 0.98 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3().crossVectors(upRef, dir).normalize();
+      const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+      const extX = Math.abs(right.x)*s.x + Math.abs(right.y)*s.y + Math.abs(right.z)*s.z;
+      const extY = Math.abs(up.x)*s.x + Math.abs(up.y)*s.y + Math.abs(up.z)*s.z;
+      const extZ = Math.abs(dir.x)*s.x + Math.abs(dir.y)*s.y + Math.abs(dir.z)*s.z;
+
+      const dVert = (extY / 2) / Math.tan(vFov / 2);
+      const dHorz = (extX / 2) / Math.tan(hFov / 2);
+      const pad = mode === 'top' ? 1.12 : (mode === 'stack' ? 0.68 : 1.10);
+      const dist = Math.max(dVert, dHorz, radius / Math.sin(minHalfFov) * 0.56) * pad + extZ * 0.5;
+
+      if (mode === 'power') {
+        const focusPt = new THREE.Vector3(-BP_W / 2 - 0.14, 0.08, 0.0);
+        controls.target.copy(focusPt);
+        camera.position.copy(focusPt).addScaledVector(dir, 0.62);
+      } else {
+        controls.target.copy(c);
+        camera.position.copy(c).addScaledVector(dir, dist);
+      }
+      // Safe zoom limits: zoom in close without slicing into the model, zoom out freely!
+      controls.minDistance = lastSingleItem ? Math.max(0.24, radius * 0.65) : Math.max(0.65, extZ * 0.45);
+      controls.maxDistance = Math.max(10, dist * 4.5);
+      controls.maxPolarAngle = lastSingleItem ? Math.PI * 0.96 : Math.PI * 0.49;
+      controls.update();
+      syncClipPlanes();
+    }
+
+    function zoomBy(factor) {
+      const offset = camera.position.clone().sub(controls.target);
+      const newLen = THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance);
+      offset.setLength(newLen);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+      syncClipPlanes();
+    }
+
+    function makeLabel(text, w = 0.98) {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 76;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 512, 76);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 28px Segoe UI, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text.slice(0, 28), 256, 38);
+      const sp = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, 0.14),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide })
+      );
+      sp.rotation.x = -Math.PI / 2;
+      return sp;
+    }
+
+    function clearRoot() {
+      activeFanMesh = null;
+      activePotMesh = null;
+      activeRgbMeshes = [];
+      otg3dGroup = null;
+      ldrBeamGroup = null;
+      currentHasLdr = false;
+      while (rootGroup.children.length) rootGroup.remove(rootGroup.children[0]);
+    }
+
+    function flushCapture() {
+      renderer.render(scene, camera);
+      if (params.get('capture') === '1') {
+        renderer.render(scene, camera);
+        const img = new Image();
+        img.src = renderer.domElement.toDataURL('image/png');
+        img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+        host.appendChild(img);
+        document.body.dataset.scReady = '1';
+      }
+    }
+
+    function addMagneticCap(parent, pos, capHex, r = 0.0115, h = 0.0085) {
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(r, r, h, 20),
+        new THREE.MeshStandardMaterial({ color: capHex, roughness: 0.32, metalness: 0.15 })
+      );
+      cap.position.set(pos.x, pos.y + h / 2, pos.z);
+      parent.add(cap);
+      const ring = new THREE.Mesh(
+        new THREE.CylinderGeometry(r * 0.78, r * 0.78, 0.0022, 20),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.88 })
+      );
+      ring.position.set(pos.x, pos.y + h + 0.001, pos.z);
+      parent.add(ring);
+      const pin = new THREE.Mesh(
+        new THREE.CylinderGeometry(r * 0.24, r * 0.24, 0.0038, 12),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.18, metalness: 0.92 })
+      );
+      pin.position.set(pos.x, pos.y + h + 0.002, pos.z);
+      parent.add(pin);
+    }
+
+    async function addPowerSupplyChain(parent, posPad, negPad, posInfo, negInfo) {
+      // Full physical power chain beside the left edge of the baseplate:
+      // #16 Hi-Watt 9V Battery -> Blue 9V Clip & #19 White USB OTG Socket -> #18 Black USB-A Plug
+      // -> Red (+)/Black (-) Magnetic Rings mounted EXACTLY:
+      //    • 'top'     : ON TOP of a base-fixed (level 0) module's free ring
+      //    • 'under'   : UNDERNEATH an elevated (level >=1) module's free ring (flat on baseplate!)
+      //    • 'between' : sandwiched cleanly at level 1 between L0 & L2 rings
+      // Whole battery + clip + OTG unit slides smoothly out of the black USB-A plug when unplugged!
+      otg3dGroup = new THREE.Group();
+      otg3dGroup.userData.isOtg = true;
+      otg3dGroup.position.x = otgTargetX();
+      parent.add(otg3dGroup);
+
+      const batScale = 0.36;
+      const batX = -BP_W / 2 - 0.24, batZ = 0.06;
+      const bat = await loadGlb('sc_assets/sc_16_dc_battery.glb');
+      bat.scale.set(batScale, batScale, batScale);
+      bat.position.set(batX, 0, batZ);
+      bat.rotation.y = 0.22; // front Hi-Watt label clearly faces viewer
+      bat.traverse(o => { o.userData.isOtg = true; });
+      otg3dGroup.add(bat);
+
+      const batTopY = 0.44 * batScale;
+      const clipMat = new THREE.MeshStandardMaterial({ color: 0x0b70b8, roughness: 0.30, metalness: 0.10 });
+      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.24 * batScale * 1.12, 0.022, 0.15 * batScale * 1.12), clipMat);
+      clip.position.set(batX, batTopY + 0.014, batZ);
+      clip.rotation.y = 0.22;
+      clip.userData.isOtg = true;
+      otg3dGroup.add(clip);
+
+      // Interactive White USB-A Female OTG Socket group (click it OR header button to plug/unplug!)
+      const otgX = -BP_W / 2 - 0.125, otgZ = -0.055;
+      const otgSock = new THREE.Mesh(
+        new THREE.BoxGeometry(0.054, 0.028, 0.044),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.06 })
+      );
+      otgSock.position.set(otgX, 0.014, otgZ);
+      otgSock.userData.isOtg = true;
+      otg3dGroup.add(otgSock);
+      const otgTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.010, 0.018, 0.032),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.88 })
+      );
+      otgTrim.position.set(otgX + 0.028, 0.014, otgZ);
+      otgTrim.userData.isOtg = true;
+      otg3dGroup.add(otgTrim);
+
+      // Red & Black wires connecting 9V clip -> White OTG Socket
+      const rOtg = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(batX - 0.018, batTopY + 0.018, batZ - 0.022),
+        new THREE.Vector3(batX - 0.012, batTopY * 0.72, otgZ - 0.026),
+        new THREE.Vector3(otgX - 0.027, 0.018, otgZ - 0.008),
+      ]);
+      const bOtg = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(batX + 0.018, batTopY + 0.018, batZ - 0.022),
+        new THREE.Vector3(batX + 0.028, batTopY * 0.65, otgZ + 0.020),
+        new THREE.Vector3(otgX - 0.027, 0.018, otgZ + 0.008),
+      ]);
+      otg3dGroup.add(new THREE.Mesh(new THREE.TubeGeometry(rOtg, 20, 0.0038, 8, false), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42 })));
+      otg3dGroup.add(new THREE.Mesh(new THREE.TubeGeometry(bOtg, 20, 0.0038, 8, false), new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 })));
+
+      // Black USB-A Male Plug mated flush into the White OTG Socket
+      const plugX = otgX + 0.054;
+      const plug = new THREE.Mesh(
+        new THREE.BoxGeometry(0.044, 0.020, 0.032),
+        new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4, metalness: 0.08 })
+      );
+      plug.position.set(plugX, 0.014, otgZ);
+      parent.add(plug);
+
+      // Attach magnetic power ring at its EXACT physical seat (top / under / between)
+      const mountEnd = (pad, info, isPos) => {
+        const capH = info.mount === 'top' ? 0.010 : STACK_STEP_Y;
+        const baseY = PLATE_TOP_Y + info.level * STACK_STEP_Y;
+        const p = padToWorld(pad[0], pad[1], baseY);
+        const capColor = isPos ? 0x0b70b8 : 0x18181b;
+        const wireColor = isPos ? 0xdc2626 : 0x18181b;
+        addMagneticCap(parent, p, capColor, 0.0142, capH);
+
+        // Side-exiting wire collar height matches exact cap center so wire enters horizontally with ZERO module clipping!
+        const entryY = baseY + capH * 0.5;
+        // Put + / - badge on top if 'top', or floating slightly beside the pad if 'under'/'between'
+        const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = isPos ? '#0b70b8' : '#18181b';
+        ctx.beginPath(); ctx.arc(48, 48, 44, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 58px Segoe UI, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(isPos ? '+' : '−', 48, 50);
+        const badge = new THREE.Mesh(
+          new THREE.CircleGeometry(0.0128, 20),
+          new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })
+        );
+        badge.rotation.x = -Math.PI / 2;
+        if (info.mount === 'top') {
+          badge.position.set(p.x, baseY + capH + 0.0045, p.z);
+        } else {
+          // Place crisp mini marker right beside the edge of the module so it stays 100% readable!
+          badge.position.set(p.x + (isPos ? -0.036 : 0.036), PLATE_TOP_Y + 0.003, p.z + (isPos ? -0.022 : 0.028));
+        }
+        parent.add(badge);
+
+        const bezelX = -BP_W / 2 - 0.012;
+        const entryPt = new THREE.Vector3(
+          p.x + (info.mount === 'top' ? 0 : (isPos ? -0.014 : 0.014)),
+          entryY,
+          p.z + (info.mount === 'top' ? 0 : (isPos ? 0 : 0.012))
+        );
+        const leadPts = isPos
+          ? [
+              new THREE.Vector3(plugX + 0.022, 0.014, otgZ - 0.007),
+              new THREE.Vector3(bezelX - 0.016, PLATE_TOP_Y + 0.018, otgZ - 0.022),
+              new THREE.Vector3(bezelX + 0.06, Math.max(entryY + 0.018, PLATE_TOP_Y + 0.032), Math.min(p.z - 0.025, -0.10)),
+              new THREE.Vector3(p.x - 0.032, entryY + (info.mount === 'top' ? 0.016 : 0.002), p.z - (info.mount === 'top' ? 0.008 : 0.018)),
+              entryPt,
+            ]
+          : [
+              new THREE.Vector3(plugX + 0.022, 0.014, otgZ + 0.007),
+              new THREE.Vector3(bezelX - 0.016, PLATE_TOP_Y + 0.018, Math.max(otgZ + 0.14, 0.14)),
+              new THREE.Vector3(p.x * 0.45 - 0.14, PLATE_TOP_Y + 0.026, Math.max(p.z + 0.24, 0.22)),
+              new THREE.Vector3(p.x + 0.048, entryY + (info.mount === 'top' ? 0.016 : 0.002), Math.max(p.z + 0.10, 0.14)),
+              entryPt,
+            ];
+        parent.add(new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leadPts), 32, 0.0038, 8, false),
+          new THREE.MeshStandardMaterial({ color: wireColor, roughness: 0.42, metalness: 0.05 })
+        ));
+      };
+
+      if (posPad) mountEnd(posPad, posInfo, true);
+      if (negPad) mountEnd(negPad, negInfo, false);
+    }
+
+    async function showAssembly(name, layout, angle = 'iso', meta = null) {
+      lastSingleItem = true;
+      clearRoot();
+      document.getElementById('hud').textContent = `${name} • Direct Magnetic Ring Snap`;
+      document.getElementById('btnGrid').classList.remove('primary');
+      document.querySelectorAll('.item-btn').forEach(b => {
+        b.classList.toggle('selected', meta ? b.dataset.act === String(meta.num) : false);
+      });
+
+      const plate = await loadGlb('sc_assets/sc_21_magnet_base_plate.glb');
+      rootGroup.add(plate);
+      // Reset progressive Step-by-Step 3D Builder state!
+      scParts = [];
+      scCurrentMeta = meta;
+      scParts.push({ obj: plate, step: 1, basePos: plate.position.clone(), flatPos: plate.position.clone(), level: -1, kind: 'plate', matBackups: [] });
+      // Sort modules identically to sc_humanized_content.py build_exact_steps() for exact 1-to-1 step matching!
+      const mods = [...(layout.modules || [])].sort((a, b) =>
+        (a.level || 0) - (b.level || 0) || a.pads[0][1] - b.pads[0][1] || a.pads[0][0] - b.pads[0][0]
+      );
+      const wires = layout.wires || [];
+      const padTopMap = new Map();
+      currentHasLdr = mods.some(m => m.id === 'sc_08_ldr');
+      currentLdrMode = !currentHasLdr ? null
+        : (meta && (meta.num === 8 || meta.num === 25) ? 'dark_on_shunt'
+        : (meta && meta.num === 50 ? 'zone_only' : 'light_on_series'));
+      // Default Dark-ON shunt circuits (#08/#25) to Darkness so the LED/RGB starts ON!
+      ldr3dMode = currentLdrMode === 'dark_on_shunt' ? 'dark' : 'sun';
+
+      // Determine exact physical seating for power rings (top of L0, under L1+, or between L0 & L2)
+      const calcMount = (pad, explicitMount, explicitLvl) => {
+        if (explicitMount && explicitLvl !== undefined) return { mount: explicitMount, level: explicitLvl };
+        if (!pad) return { mount: 'top', level: 0 };
+        const pk = padKey(pad);
+        const lvls = [...new Set(mods.filter(m => m.pads.some(p => padKey(p) === pk)).map(m => m.level || 0))].sort((a, b) => a - b);
+        if (!lvls.length) return { mount: 'top', level: 0 };
+        if (lvls.length >= 2 && lvls.includes(0) && lvls.includes(2) && !lvls.includes(1)) return { mount: 'between', level: 1 };
+        return lvls[0] >= 1 ? { mount: 'under', level: lvls[0] - 1 } : { mount: 'top', level: lvls[lvls.length - 1] + 1 };
+      };
+      const posInfo = calcMount(layout.pos, layout.pos_mount, layout.pos_level);
+      const negInfo = calcMount(layout.neg, layout.neg_mount, layout.neg_level);
+
+      // Every module sits 100% HORIZONTALLY FLAT at its true vertical tier `level`!
+      // (Because 'under' power rings physically support any elevated free end directly on the baseplate!)
+      await Promise.all(mods.map(async (m, mIdx) => {
+        if (!m.pads || m.pads.length < 2) return;
+        const it = ITEM_BY_ID[m.id];
+        if (!it) return;
+        const mdl = await loadGlb(it.glb_web);
+
+        const lvl = m.level || 0;
+        const yMod = PLATE_TOP_Y + lvl * STACK_STEP_Y;
+        const is3 = m.id === 'sc_15_3_jumper';
+        m.pads.forEach(p => {
+          const pk = padKey(p);
+          const topY = yMod + STACK_STEP_Y;
+          if (!padTopMap.has(pk) || topY > padTopMap.get(pk)) padTopMap.set(pk, topY);
+        });
+
+        const p0 = padToWorld(m.pads[0][0], m.pads[0][1], yMod);
+        const p1 = padToWorld(m.pads[m.pads.length - 1][0], m.pads[m.pads.length - 1][1], yMod);
+        const mid = new THREE.Vector3().addVectors(p0, p1).multiplyScalar(0.5);
+        const dx = p1.x - p0.x, dz = p1.z - p0.z;
+        const hDist = Math.max(Math.hypot(dx, dz), 0.01);
+        const localSpan = is3 ? 0.84 : 0.48;
+        const sx = hDist / localSpan;
+
+        const grp = new THREE.Group();
+        grp.position.set(mid.x, yMod + 0.008 * MOD_SCALE, mid.z);
+        grp.rotation.order = 'YXZ';
+        grp.rotation.y = -Math.atan2(dz, dx);
+        mdl.scale.set(sx, MOD_SCALE, MOD_SCALE);
+        grp.add(mdl);
+
+        // Attach yellow 4-blade FAN onto MOTOR shaft when m.fan is true
+        if (m.id === 'sc_07_motor' && m.fan) {
+          const fan = await loadGlb('sc_assets/sc_17_fan.glb');
+          const fanScale = MOD_SCALE * 1.15;
+          fan.scale.set(fanScale, fanScale, fanScale);
+          fan.position.set(0, 0.305 * MOD_SCALE, 0);
+          grp.add(fan);
+          activeFanMesh = fan;
+        }
+        // Enable dynamic 3-color Red -> Green -> Blue glow on single RGB LED (#6 sc_06_r_led)!
+        if (m.id === 'sc_06_r_led') {
+          const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xef4444, emissiveIntensity: 1.5, roughness: 0.14, transparent: true, opacity: 0.92 });
+          mdl.traverse(obj => { if (obj.isMesh && obj.material?.name === 'led_body') obj.material = mat; });
+          const halo = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 16), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.28, depthWrite: false }));
+          halo.position.set(0, 0.155 * MOD_SCALE, 0);
+          grp.add(halo);
+          activeRgbMeshes.push({ mat, halo });
+        }
+        // Find blue POT knob mesh for live 3D rotation!
+        if (m.id === 'sc_11_pot') {
+          mdl.traverse(obj => {
+            if (obj.isMesh && obj.material?.name === 'pot_blue') activePotMesh = obj;
+          });
+        }
+        // Add 3D Natural Sunlight / Man-Made Torch light beam cone over any LDR module!
+        if (m.id === 'sc_08_ldr') {
+          currentHasLdr = true;
+          ldrBeamGroup = new THREE.Group();
+          const sunBall = new THREE.Mesh(
+            new THREE.SphereGeometry(0.032, 18, 18),
+            new THREE.MeshBasicMaterial({ color: 0xfde047 })
+          );
+          sunBall.position.set(0.06, 0.22, -0.06);
+          sunBall.name = 'emitter';
+          ldrBeamGroup.add(sunBall);
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(0.065, 0.22, 24, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
+          );
+          cone.position.set(0.03, 0.11, -0.03);
+          cone.rotation.set(0.24, 0, -0.24);
+          cone.name = 'cone';
+          ldrBeamGroup.add(cone);
+          ldrBeamGroup.visible = ldr3dMode !== 'dark';
+          grp.add(ldrBeamGroup);
+        }
+        rootGroup.add(grp);
+        // Compute flat-lay slot around the outer edge for Flat-Lay inspection mode
+        const ang = (2 * Math.PI * mIdx) / Math.max(1, mods.length);
+        const flatPos = new THREE.Vector3(Math.cos(ang) * 0.56, PLATE_TOP_Y + 0.008 * MOD_SCALE, Math.sin(ang) * 0.44);
+        scParts.push({ obj: grp, step: 2 + mIdx, basePos: grp.position.clone(), flatPos, level: lvl, kind: 'mod', matBackups: snapshotMats(grp) });
+      }));
+
+      // Show LDR Light Source toggle only when an LDR is on the board (mode-aware!)
+      applyLdr3dState(false);
+
+      const leadStep = 2 + mods.length;
+      const batStep = leadStep + 1;
+      scMaxStep = meta && meta.steps ? meta.steps.length : batStep;
+      const pwrLeadsGroup = new THREE.Group();
+      rootGroup.add(pwrLeadsGroup);
+      await addPowerSupplyChain(pwrLeadsGroup, layout.pos, layout.neg, posInfo, negInfo);
+      // Separate battery+OTG group from USB leads so Step N-1 adds leads and Step N snaps the 9V battery!
+      if (otg3dGroup) {
+        rootGroup.add(otg3dGroup);
+        scParts.push({ obj: otg3dGroup, step: batStep, basePos: otg3dGroup.position.clone(), flatPos: new THREE.Vector3(-0.68, 0, 0), level: 0, kind: 'bat', matBackups: snapshotMats(otg3dGroup) });
+      }
+      scParts.push({ obj: pwrLeadsGroup, step: leadStep, basePos: pwrLeadsGroup.position.clone(), flatPos: pwrLeadsGroup.position.clone(), level: 0, kind: 'lead', matBackups: snapshotMats(pwrLeadsGroup) });
+      document.getElementById('scHudBottom').classList.add('show');
+      const urlStep = Number(params.get('step'));
+      scActiveStep = (urlStep >= 1 && urlStep <= scMaxStep) ? urlStep : scMaxStep;
+      scExplode = 0; scLayoutMode = 'assembled';
+      document.getElementById('scExplodeSlider').value = '0';
+      document.getElementById('scExplodeVal').textContent = '0%';
+      document.querySelectorAll('#scLayoutSeg button').forEach(b => {
+        const on = b.dataset.lv === 'assembled';
+        b.style.background = on ? 'var(--erp-surface)' : 'transparent';
+        b.style.color = on ? 'var(--erp-blue)' : 'var(--erp-muted)';
+        b.style.boxShadow = on ? 'var(--erp-shadow-sm)' : 'none';
+      });
+      applyScStepState(false);
+
+      // Optional curved 3D Jumper Wires (only present if a user added manual wires in Sandbox!)
+      const wireCountByPad = {};
+      wires.forEach((w, idx) => {
+        if (!w.pads || w.pads.length < 2) return;
+        const k0 = padKey(w.pads[0]), k1 = padKey(w.pads[1]);
+        const s0 = wireCountByPad[k0] || 0; wireCountByPad[k0] = s0 + 1;
+        const s1 = wireCountByPad[k1] || 0; wireCountByPad[k1] = s1 + 1;
+        const y0 = (padTopMap.get(k0) || PLATE_TOP_Y + 0.002) + s0 * 0.005;
+        const y1 = (padTopMap.get(k1) || PLATE_TOP_Y + 0.002) + s1 * 0.005;
+        const p0 = padToWorld(w.pads[0][0], w.pads[0][1], y0);
+        const p1 = padToWorld(w.pads[1][0], w.pads[1][1], y1);
+        const dist = p0.distanceTo(p1);
+        const arcH = Math.max(y0, y1) + 0.032 + Math.min(0.068, dist * 0.16) + (idx % 3) * 0.007;
+        const c1 = new THREE.Vector3().lerpVectors(p0, p1, 0.25); c1.y = arcH * 0.90;
+        const mid = new THREE.Vector3().lerpVectors(p0, p1, 0.5); mid.y = arcH;
+        const c2 = new THREE.Vector3().lerpVectors(p0, p1, 0.75); c2.y = arcH * 0.90;
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(p0.x, p0.y + 0.008, p0.z),
+          c1, mid, c2,
+          new THREE.Vector3(p1.x, p1.y + 0.008, p1.z),
+        ]);
+        const wColor = w.color || '#0284c7';
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 28, 0.0036, 10, false),
+          new THREE.MeshStandardMaterial({ color: wColor, roughness: 0.38, metalness: 0.05 })
+        );
+        rootGroup.add(tube);
+        const capHex = wColor.toLowerCase() === '#dc2626' ? 0xdc2626 : (wColor.toLowerCase() === '#1e293b' ? 0x18181b : 0x0284c7);
+        addMagneticCap(rootGroup, p0, capHex, 0.0108, 0.0075);
+        addMagneticCap(rootGroup, p1, capHex, 0.0108, 0.0075);
+      });
+
+      // Right inspector panel (Stitch ERP tabular BOM + styled primary CTA)
+      if (meta) {
+        const bomHtml = (meta.bom || []).map(b => {
+          const ci = ITEM_BY_ID[b.component_id];
+          return `<tr><td style="padding:4px 0;border-bottom:1px solid var(--erp-border);font-size:11.5px;color:var(--erp-text-2);">${ci ? `#${ci.num} ${ci.name}` : b.component_id}</td><td style="padding:4px 0;border-bottom:1px solid var(--erp-border);text-align:right;font-family:var(--erp-mono);font-size:11.5px;font-weight:600;color:var(--erp-text);">×${b.qty}</td></tr>`;
+        }).join('');
+        const stepsHtml = (meta.steps || []).map(st =>
+          `<div class="step-row ${st.step === scActiveStep ? 'active' : ''}" data-step="${st.step}"><strong>Step ${st.step}:</strong> ${st.title}</div>`
+        ).join('');
+        const capBadges = [];
+        const hasM = id => mods.some(m => m.id === id);
+        if (hasM('sc_04_buzzer')) capBadges.push('<span class="badge ok">Audio: Buzzer</span>');
+        if (hasM('sc_08_ldr')) capBadges.push('<span class="badge" style="background:var(--erp-orange-soft);color:var(--erp-orange-text);border-color:var(--erp-orange-border);">Light Sensor (LDR)</span>');
+        if (hasM('sc_06_r_led')) capBadges.push('<span class="badge mag">RGB 3-Color LED</span>');
+        if (hasM('sc_07_motor')) capBadges.push('<span class="badge ok">Motor / Fan</span>');
+        if (hasM('sc_11_pot')) capBadges.push('<span class="badge">Variable R (POT)</span>');
+        if (hasM('sc_09_adj_module')) capBadges.push('<span class="badge">Conductor Probe (ADJ)</span>');
+        if (hasM('sc_02_capacitor')) capBadges.push('<span class="badge">RC Energy (1000µF)</span>');
+        const st = meta.story || {};
+        document.getElementById('infoPanel').innerHTML = `
+          <div class="sec-title">Activity #${String(meta.num).padStart(2, '0')}</div>
+          <h3 style="margin:2px 0 5px;font-size:0.93rem;color:var(--erp-text);">${meta.name}</h3>
+          <div style="margin-bottom:6px;">
+            <span class="badge ok">G${meta.grades.join(',')}</span>
+            <span class="badge">${meta.difficulty}</span>
+            <span class="badge mag">${meta.minutes} min</span>
+            ${capBadges.join('')}
+          </div>
+          ${st.analogy ? `<div class="meta-box" style="background:var(--erp-green-soft);border-color:var(--erp-green-border);"><strong>Like home:</strong> ${st.analogy}</div>` : `<div class="meta-box">${meta.desc}</div>`}
+          ${hasM('sc_11_pot') ? `<div class="meta-box"><strong>POT Knob:</strong> <strong id="pot3dVal" class="tabular">${pot3dPct}%</strong><input type="range" id="pot3dSlider" min="0" max="100" value="${pot3dPct}" style="width:100%;accent-color:#0b70b8;margin-top:4px;"/></div>` : ''}
+          <a class="erp-btn primary" style="width:100%;" href="smart_circuit_sandbox.html?activity=${meta.num}">Edit / Simulate in Sandbox →</a>
+          <div class="sec-title">Step-by-Step Connections (${(meta.steps || []).length})</div>
+          <div>${stepsHtml}</div>
+          ${st.what_happens ? `<div class="meta-box"><strong>What happens:</strong> ${st.what_happens}<br/><br/><strong>Why it works:</strong> ${st.why_it_works}${st.try_this ? `<br/><br/><strong>Try this:</strong> ${st.try_this}` : ''}</div>` : ''}
+          <div class="sec-title">Bill of Materials (${(meta.bom || []).length})</div>
+          <div class="meta-box" style="padding:4px 10px;"><table style="width:100%;border-collapse:collapse;">${bomHtml}</table></div>
+        `;
+      } else {
+        document.getElementById('infoPanel').innerHTML = `
+          <div class="sec-title">Custom Sandbox Circuit</div>
+          <h3 style="margin:2px 0 6px;font-size:0.98rem;">${name}</h3>
+          <div class="meta-box">
+            Loaded live from <code>Prototyping Sandbox</code>.<br/><br/>
+            • <strong>Modules:</strong> ${mods.length}<br/>
+            • <strong>Jumper Wires:</strong> ${wires.length}
+          </div>
+          <a class="link-btn sandbox" style="text-align:center;" href="smart_circuit_sandbox.html">← Back to Prototyping Sandbox</a>
+        `;
+      }
+
+      fitCam(rootGroup, angle);
+      // Wire clickable Step Cards -> jumps straight to that exact 3D build step!
+      document.querySelectorAll('#infoPanel .step-row[data-step]').forEach(el => {
+        el.onclick = () => {
+          scActiveStep = Number(el.dataset.step);
+          applyScStepState(false);
+        };
+      });
+      const p3s = document.getElementById('pot3dSlider');
+      if (p3s) {
+        p3s.oninput = e => {
+          pot3dPct = Number(e.target.value);
+          document.getElementById('pot3dVal').textContent = pot3dPct + '%';
+          if (activePotMesh) activePotMesh.rotation.y = (-135 + pot3dPct * 2.7) * Math.PI / 180;
+        };
+      }
+      flushCapture();
+    }
+
+    async function showGrid(angle = 'iso') {
+      lastSingleItem = false;
+      clearRoot();
+      document.getElementById('hud').textContent = `Smart Circuit Showcase: ${ITEMS.length} Magnetic Modules`;
+      document.getElementById('btnGrid').classList.add('primary');
+      document.querySelectorAll('.item-btn').forEach(b => b.classList.remove('selected'));
+      const cols = 5, spacingX = 1.18, spacingZ = 0.92;
+      const rows = Math.ceil(ITEMS.length / cols);
+      await Promise.all(ITEMS.map(async (it, idx) => {
+        const model = await loadGlb(it.glb_web);
+        const r = Math.floor(idx / cols), c = idx % cols;
+        const cell = new THREE.Group();
+        cell.position.set((c - (cols - 1) / 2) * spacingX, 0, (r - (rows - 1) / 2) * spacingZ);
+        cell.add(model);
+        const lbl = makeLabel(`#${it.num} ${it.name}`, 0.94);
+        lbl.position.set(0, 0.004, 0.34);
+        cell.add(lbl);
+        rootGroup.add(cell);
+      }));
+      document.getElementById('infoPanel').innerHTML = `
+        <div class="sec-title">Smart Circuit Kit Summary</div>
+        <div class="meta-box">
+          <strong>21 Textured 3D GLBs + 50 Assembled Activities</strong><br/><br/>
+          • Every module has its restored crisp <strong>circuit line diagram</strong> UV-baked onto its top plate.<br/>
+          • All round metallic rings are modeled as <strong>MAGNETS</strong>.<br/>
+          • Switch to <strong>Activities (50)</strong> on the left to inspect any assembled circuit on the 9×7 yellow base plate.
+        </div>
+      `;
+      fitCam(rootGroup, angle);
+      // Wire clickable Step Cards -> jumps straight to that exact 3D build step!
+      document.querySelectorAll('#infoPanel .step-row[data-step]').forEach(el => {
+        el.onclick = () => {
+          scActiveStep = Number(el.dataset.step);
+          applyScStepState(false);
+        };
+      });
+      const p3s = document.getElementById('pot3dSlider');
+      if (p3s) {
+        p3s.oninput = e => {
+          pot3dPct = Number(e.target.value);
+          document.getElementById('pot3dVal').textContent = pot3dPct + '%';
+          if (activePotMesh) activePotMesh.rotation.y = (-135 + pot3dPct * 2.7) * Math.PI / 180;
+        };
+      }
+      flushCapture();
+    }
+
+    async function showItem(id, angle = 'iso') {
+      lastSingleItem = true;
+      const it = ITEM_BY_ID[id];
+      if (!it) return;
+      clearRoot();
+      document.getElementById('btnGrid').classList.remove('primary');
+      document.querySelectorAll('.item-btn').forEach(b => b.classList.toggle('selected', b.dataset.id === id));
+      const model = await loadGlb(it.glb_web);
+      rootGroup.add(model);
+      document.getElementById('hud').textContent = `#${it.num} ${it.name} • ${it.magnet_count} Magnet Ring(s)`;
+      document.getElementById('infoPanel').innerHTML = `
+        <div class="sec-title">Item #${it.num}</div>
+        <h3 style="margin:2px 0 6px;">${it.name}</h3>
+        <div style="margin-bottom:8px;">
+          <span class="badge mag">MAGNETIC RING (${it.magnet_count})</span>
+          <span class="badge">${it.polarity}</span>
+        </div>
+        <div class="sec-title">2D Circuit Line Diagram Symbol</div>
+        <div class="sym-card"><img src="${it.symbol_web}" alt="${it.name} symbol"/></div>
+        <div class="meta-box">${it.notes}</div>
+        <div class="meta-box" style="font-size:0.72rem;word-break:break-word;">
+          <strong>GLB File:</strong><br/><code>${it.glb}</code><br/>
+          <strong>Size:</strong> ${(it.glb_bytes/1024).toFixed(1)} KB
+        </div>
+      `;
+      fitCam(rootGroup, angle);
+      // Wire clickable Step Cards -> jumps straight to that exact 3D build step!
+      document.querySelectorAll('#infoPanel .step-row[data-step]').forEach(el => {
+        el.onclick = () => {
+          scActiveStep = Number(el.dataset.step);
+          applyScStepState(false);
+        };
+      });
+      const p3s = document.getElementById('pot3dSlider');
+      if (p3s) {
+        p3s.oninput = e => {
+          pot3dPct = Number(e.target.value);
+          document.getElementById('pot3dVal').textContent = pot3dPct + '%';
+          if (activePotMesh) activePotMesh.rotation.y = (-135 + pot3dPct * 2.7) * Math.PI / 180;
+        };
+      }
+      flushCapture();
+    }
+
+    // Sidebar tabs & lists
+    const tabActs = document.getElementById('tabActs');
+    const tabComps = document.getElementById('tabComps');
+    const actsPane = document.getElementById('actsPane');
+    const compsPane = document.getElementById('compsPane');
+    function switchSideTab(which) {
+      const isAct = which === 'acts';
+      tabActs.classList.toggle('active', isAct);
+      tabComps.classList.toggle('active', !isAct);
+      actsPane.style.display = isAct ? 'block' : 'none';
+      compsPane.style.display = isAct ? 'none' : 'flex';
+    }
+    tabActs.onclick = () => switchSideTab('acts');
+    tabComps.onclick = () => switchSideTab('comps');
+
+    let gradeFilter = 'all';
+    function renderActivityList() {
+      const q = document.getElementById('actSearch').value.trim().toLowerCase();
+      const filtered = ACTIVITIES.filter(a => {
+        const gOk = gradeFilter === 'all' || a.grades.includes(Number(gradeFilter));
+        const qOk = !q || a.name.toLowerCase().includes(q) || String(a.num).padStart(2, '0').includes(q);
+        return gOk && qOk;
+      });
+      document.getElementById('actList').innerHTML = filtered.map(a =>
+        `<button class="item-btn act" data-act="${a.num}">
+          <span>#${String(a.num).padStart(2, '0')} ${a.name}</span>
+          <span class="sub">G${a.grades.join(',')} • ${a.difficulty} • ${a.layout.modules.length} mod / ${a.layout.wires.length} wire</span>
+        </button>`
+      ).join('') || `<div class="meta-box">No activities match filter.</div>`;
+      document.querySelectorAll('#actList .item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = ACTIVITIES.find(x => x.num === Number(btn.dataset.act));
+          if (act) showAssembly(`#${String(act.num).padStart(2, '0')} ${act.name}`, act.layout, 'iso', act);
+        });
+      });
+    }
+    document.querySelectorAll('#gradePills button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        gradeFilter = btn.dataset.g;
+        document.querySelectorAll('#gradePills button').forEach(b => b.classList.toggle('active', b === btn));
+        renderActivityList();
+      });
+    });
+    document.getElementById('actSearch').addEventListener('input', renderActivityList);
+    renderActivityList();
+
+    document.getElementById('list').innerHTML = ITEMS.map(it =>
+      `<button class="item-btn" data-id="${it.id}"><span class="swatch" style="background:${it.plate_color}"></span><span>#${it.num} ${it.name}</span></button>`
+    ).join('');
+    document.querySelectorAll('#list .item-btn').forEach(btn => {
+      btn.addEventListener('click', () => showItem(btn.dataset.id, 'iso'));
+    });
+
+    // Wire bottom progressive Step-by-Step 3D Builder bar (mirrors studio3d.html!)
+    document.getElementById('scStepSlider').oninput = e => { scActiveStep = Number(e.target.value); applyScStepState(false); };
+    document.getElementById('scStepPrev').onclick = () => { scActiveStep = Math.max(1, Math.min(scActiveStep, scMaxStep) - 1); applyScStepState(false); };
+    document.getElementById('scStepNext').onclick = () => { scActiveStep = Math.min(scMaxStep, scActiveStep + 1); applyScStepState(false); };
+    document.getElementById('scStepAll').onclick = () => { scActiveStep = scMaxStep; applyScStepState(false); };
+    document.getElementById('scExplodeSlider').oninput = e => {
+      scExplode = Number(e.target.value) / 100;
+      document.getElementById('scExplodeVal').textContent = e.target.value + '%';
+      applyScStepState(false);
+    };
+    document.getElementById('scHighlightChk').onchange = e => { scHighlight = e.target.checked; applyScStepState(false); };
+    document.querySelectorAll('#scLayoutSeg button').forEach(btn => {
+      btn.onclick = () => {
+        scLayoutMode = btn.dataset.lv;
+        document.querySelectorAll('#scLayoutSeg button').forEach(b => {
+          const on = b === btn;
+          b.style.background = on ? 'var(--erp-surface)' : 'transparent';
+          b.style.color = on ? 'var(--erp-blue)' : 'var(--erp-muted)';
+          b.style.boxShadow = on ? 'var(--erp-shadow-sm)' : 'none';
+        });
+        applyScStepState(true);
+      };
+    });
+    document.getElementById('btnGrid').onclick = () => { document.getElementById('scHudBottom').classList.remove('show'); scParts = []; showGrid('iso'); };
+    document.getElementById('btnZoomIn').onclick = () => zoomBy(0.75);
+    document.getElementById('btnZoomOut').onclick = () => zoomBy(1.33);
+    function orbitYaw(rad) {
+      const off = camera.position.clone().sub(controls.target);
+      off.applyAxisAngle(new THREE.Vector3(0, 1, 0), rad);
+      camera.position.copy(controls.target).add(off);
+      controls.update();
+    }
+    document.getElementById('btnRotL').onclick = () => orbitYaw(-0.35);
+    document.getElementById('btnRotR').onclick = () => orbitYaw(0.35);
+    // Double-click ANY component / battery / ring stack in 3D to focus zoom directly onto it!
+    renderer.domElement.addEventListener('dblclick', e => {
+      const r = renderer.domElement.getBoundingClientRect();
+      ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(ptr, camera);
+      const hits = raycaster.intersectObjects(rootGroup.children, true);
+      if (hits.length) {
+        const pt = hits[0].point;
+        const dir = camera.position.clone().sub(controls.target).normalize();
+        const nextDist = Math.max(controls.minDistance, camera.position.distanceTo(controls.target) * 0.58);
+        controls.target.copy(pt);
+        camera.position.copy(pt).addScaledVector(dir, nextDist);
+        controls.update();
+        syncClipPlanes();
+      }
+    });
+    document.getElementById('btnFit').onclick = () => fitCam(rootGroup, lastViewMode);
+    document.getElementById('btnTop').onclick = () => fitCam(rootGroup, 'top');
+    document.getElementById('btnIso').onclick = () => fitCam(rootGroup, 'iso');
+    document.getElementById('btnFocusPow').onclick = () => fitCam(rootGroup, 'power');
+    document.getElementById('btnToggleOtg3d').onclick = () => {
+      otg3dConnected = !otg3dConnected;
+      document.getElementById('btnToggleOtg3d').textContent = otg3dConnected ? '🔌 Unplug OTG' : '🔌 Plug OTG';
+      document.getElementById('hud').textContent = otg3dConnected ? 'OTG Connected → Power Flowing!' : 'OTG Separated → Power Cut (Click OTG to reconnect)';
+    };
+    // Direct raycaster click on the 3D white OTG socket to plug/unplug it!
+    const raycaster = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+    let ptrDown = null;
+    renderer.domElement.addEventListener('pointerdown', e => { ptrDown = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (!ptrDown || Math.hypot(e.clientX - ptrDown[0], e.clientY - ptrDown[1]) > 5 || !otg3dGroup) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(ptr, camera);
+      const hits = raycaster.intersectObjects(otg3dGroup.children, true);
+      if (hits.length) document.getElementById('btnToggleOtg3d').click();
+    });
+    document.getElementById('btnFocusStack').onclick = () => fitCam(rootGroup, 'stack');
+    document.getElementById('btnLightMode').onclick = () => {
+      ldr3dMode = ldr3dMode === 'dark' ? 'sun' : (ldr3dMode === 'sun' ? 'torch' : 'dark');
+      applyLdr3dState(true);
+    };
+    const applySc3dTheme = (dark) => {
+      document.body.classList.toggle('dark', dark);
+      document.documentElement.classList.toggle('dark-root', dark);
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      const m = document.querySelector('meta[name="color-scheme"]');
+      if (m) m.setAttribute('content', dark ? 'dark' : 'light');
+      document.getElementById('btnThemeSc3d').textContent = dark ? 'Light' : 'Dark';
+      scene.remove(sc3dGrid);
+      sc3dGrid = dark ? sc3dGridDark() : sc3dGridLight();
+      scene.add(sc3dGrid);
+      try { localStorage.setItem('engage_theme', dark ? 'dark' : 'light'); } catch (e) {}
+    };
+    applySc3dTheme((() => { try { return localStorage.getItem('engage_theme') === 'dark'; } catch (e) { return false; } })());
+    document.getElementById('btnThemeSc3d').onclick = () => applySc3dTheme(!document.body.classList.contains('dark'));
+    document.getElementById('btnRotate').onclick = (e) => { autoRotate = !autoRotate; e.target.classList.toggle('primary', autoRotate); };
+    document.getElementById('btnSnap').onclick = () => {
+      renderer.render(scene, camera);
+      const a = document.createElement('a'); a.download = 'smart_circuit_snapshot.png';
+      a.href = renderer.domElement.toDataURL('image/png'); a.click();
+    };
+    function resizeCanvas() {
+      const w = Math.max(host.clientWidth, 100);
+      const h = Math.max(host.clientHeight, 100);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Route query parameters
+    try {
+      const vView = params.get('view') || 'grid';
+      const vId = params.get('id');
+      const vNum = Number(params.get('num'));
+      const vAng = params.get('angle') || 'iso';
+      if (vView === 'custom') {
+        switchSideTab('acts');
+        let loaded = null;
+        try {
+          const resp = await fetch('/api/layout', { cache: 'no-store' });
+          if (resp.ok) {
+            const d = await resp.json();
+            if (d && d.layout) loaded = d;
+          }
+        } catch (e) {}
+        if (!loaded) {
+          const raw = localStorage.getItem('sc_custom_layout');
+          if (raw) loaded = JSON.parse(raw);
+        }
+        if (loaded) {
+          await showAssembly(loaded.name || 'Custom Sandbox Circuit', loaded.layout || loaded, vAng, null);
+        } else {
+          const fallback = ACTIVITIES.find(x => x.num === 31) || ACTIVITIES[0];
+          await showAssembly(`#${String(fallback.num).padStart(2, '0')} ${fallback.name}`, fallback.layout, vAng, fallback);
+        }
+      } else if (vView === 'activity' && vNum >= 1 && vNum <= 50) {
+        switchSideTab('acts');
+        const act = ACTIVITIES.find(x => x.num === vNum);
+        if (act) await showAssembly(`#${String(act.num).padStart(2, '0')} ${act.name}`, act.layout, vAng, act);
+        else await showGrid(vAng);
+      } else if (vView === 'item' && vId) {
+        switchSideTab('comps');
+        await showItem(vId, vAng);
+      } else {
+        await showGrid(vAng);
+      }
+    } catch (err) {
+      document.getElementById('hud').textContent = '3D Load Error: ' + (err?.message || err);
+    }
+
+    window.__SC_CAPTURE_API = {
+      async openActivity(num, angle = 'iso') {
+        const act = ACTIVITIES.find(x => x.num === num);
+        if (!act) return 0;
+        // Remove any previous capture overlay img before re-rendering
+        host.querySelectorAll('img').forEach(im => im.remove());
+        await showAssembly(`#${String(act.num).padStart(2, '0')} ${act.name}`, act.layout, angle, act);
+        host.querySelectorAll('img').forEach(im => im.remove());
+        return scMaxStep;
+      },
+      snapStep(step) {
+        scActiveStep = step;
+        scHighlight = step < scMaxStep;
+        applyScStepState(false);
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL('image/png');
+      },
+      getMaxStep() { return scMaxStep; },
+    };
+
+    if (params.get('capture') !== '1') {
+      const rgbPalette = [0xef4444, 0x22c55e, 0x3b82f6]; // Red -> Green -> Blue!
+      const clock = new THREE.Clock();
+      (function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        if (autoRotate) rootGroup.rotation.y += 0.005;
+        if (otg3dGroup) otg3dGroup.position.x += (otgTargetX() - otg3dGroup.position.x) * 0.14;
+        const ldrPowered = !currentHasLdr
+          || currentLdrMode === 'zone_only'
+          || (currentLdrMode === 'dark_on_shunt' ? ldr3dMode === 'dark' : ldr3dMode !== 'dark');
+        if (activeFanMesh && otg3dConnected && ldrPowered) activeFanMesh.rotation.y += 0.08;
+        if (activeRgbMeshes.length) {
+          const hex = rgbPalette[Math.floor(t * 1.1) % 3];
+          activeRgbMeshes.forEach(({ mat, halo }) => {
+            if (otg3dConnected && ldrPowered) {
+              mat.emissive.setHex(hex); mat.emissiveIntensity = 1.6;
+              halo.material.color.setHex(hex); halo.visible = true;
+            } else {
+              mat.emissiveIntensity = 0; halo.visible = false;
+            }
+          });
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      })();
+    }
+  </script>
+</body>
+</html>

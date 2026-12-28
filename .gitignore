@@ -1,0 +1,21 @@
+# Heavy dependencies (docs/vendor/three ships only the 6 required files)
+node_modules/
+package-lock.json
+
+# Raw source WhatsApp photo dumps (keep locally; organized copies live on D:\RoboticsStudio)
+WhatsApp Unknown */
+
+# Python / OS noise
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.bak
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local scratch / editor state
+.vscode/
+.idea/
+.stitch/

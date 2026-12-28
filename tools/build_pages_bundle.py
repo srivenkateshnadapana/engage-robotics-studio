@@ -12,6 +12,8 @@ ready for GitHub Desktop -> Commit -> Push -> GitHub Pages!
 - Verifies 0 letterhead files and 0 broken local references inside docs/
 """
 
+import datetime
+import json
 import re
 import shutil
 import sys
@@ -34,6 +36,10 @@ JS_FILES = [
     "sc_activities_data.js",
     "studio3d_data.js",
 ]
+PWA_FILES = [
+    "manifest.webmanifest",
+    "sw.js",
+]
 BRAND_ALLOWED = [
     "Logo Transparent.png",
     "Icon Watermark.png",
@@ -49,7 +55,32 @@ THREE_FILES = [
 ]
 
 
+def bump_version():
+    """Auto-increment build version in both assets/engage_version.js and sw.js."""
+    today = datetime.date.today().strftime("%Y.%m.%d")
+    ver_file = WS / "assets" / "engage_version.js"
+    sw_file = WS / "sw.js"
+
+    seq = 1
+    if ver_file.exists():
+        m = re.search(rf'v{re.escape(today)}-(\d+)', ver_file.read_text(encoding="utf-8"))
+        if m:
+            seq = int(m.group(1)) + 1
+    new_ver = f"v{today}-{seq:02d}"
+
+    ver_file.write_text(
+        f'/* ENGAGE — THE YOUNGAGE | Build version (auto-bumped by tools/build_pages_bundle.py) */\n'
+        f'window.ENGAGE_VERSION = "{new_ver}";\n',
+        encoding="utf-8",
+    )
+    sw_txt = sw_file.read_text(encoding="utf-8")
+    sw_txt = re.sub(r'const SW_VERSION = "[^"]+";', f'const SW_VERSION = "{new_ver}";', sw_txt)
+    sw_file.write_text(sw_txt, encoding="utf-8")
+    return new_ver
+
+
 def main():
+    build_ver = bump_version()
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -64,6 +95,10 @@ def main():
     # Root entry redirect so GitHub Pages opens directly into the ERP Dashboard
     (OUT / "index.html").write_text(
         '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>'
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0"/>'
+        '<meta name="theme-color" content="#0B70B8"/>'
+        '<link rel="manifest" href="manifest.webmanifest"/>'
+        '<link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png"/>'
         '<meta http-equiv="refresh" content="0; url=dashboard.html"/>'
         '<title>ENGAGE — Robotics Studio</title></head>'
         '<body><p>Opening <a href="dashboard.html">ENGAGE Robotics Studio</a>...</p></body></html>\n',
@@ -71,15 +106,17 @@ def main():
     )
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
 
-    # 2. Data JS feeds
-    for fn in JS_FILES:
+    # 2. Data JS feeds + PWA manifest & Service Worker
+    for fn in JS_FILES + PWA_FILES:
         shutil.copy2(WS / fn, OUT / fn)
 
-    # 3. Styles, approved brand assets ONLY, and Smart Circuit GLB/SVG assets
+    # 3. Styles/runtime, approved brand assets + icons ONLY, and Smart Circuit GLB/SVG assets
     shutil.copytree(WS / "assets", OUT / "assets")
     (OUT / "brand").mkdir(parents=True, exist_ok=True)
     for bf in BRAND_ALLOWED:
         shutil.copy2(WS / "brand" / bf, OUT / "brand" / bf)
+    if (WS / "brand" / "icons").exists():
+        shutil.copytree(WS / "brand" / "icons", OUT / "brand" / "icons")
     shutil.copytree(WS / "sc_assets", OUT / "sc_assets")
 
     # 4. Minimal Three.js runtime (6 files = 2.28 MB)
@@ -88,8 +125,13 @@ def main():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(NM_THREE / rel, dst)
 
-    # 5. Verify zero letterhead & zero broken local links inside docs/
+    # 5. Verify zero letterhead, valid manifest JSON, & zero broken local links inside docs/
     errors = []
+    manifest = json.loads((OUT / "manifest.webmanifest").read_text(encoding="utf-8"))
+    for ic in manifest.get("icons", []):
+        ip = OUT / unquote(ic["src"].lstrip("./"))
+        if not ip.exists():
+            errors.append(f"manifest missing icon {ic['src']}")
     for p in OUT.glob("*.html"):
         txt = p.read_text(encoding="utf-8")
         if "ety_letterhead" in txt.lower():
@@ -104,11 +146,11 @@ def main():
 
     total_bytes = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
     file_count = sum(1 for f in OUT.rglob("*") if f.is_file())
-    print(f"Built docs/ bundle: {file_count} files, {total_bytes / 1024 / 1024:.2f} MB")
+    print(f"Built docs/ bundle ({build_ver}): {file_count} files, {total_bytes / 1024 / 1024:.2f} MB")
     if errors:
         print("ERRORS:", errors)
         sys.exit(1)
-    print("CHECK PASSED: 0 broken links, 0 letterhead files, ready for GitHub Pages!")
+    print("CHECK PASSED: 0 broken links, 0 letterhead files, PWA manifest/SW ready for GitHub Pages!")
 
 
 if __name__ == "__main__":

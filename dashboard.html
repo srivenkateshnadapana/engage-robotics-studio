@@ -2,17 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#0B70B8" />
   <title>ENGAGE — THE YOUNGAGE | Robotics Studio ERP</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
-  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228b" />
   <style>
     html, body { height: 100%; margin: 0; overflow: hidden; }
     .erp-shell {
       display: grid;
       grid-template-rows: var(--erp-header-h) 1fr;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
     }
     .erp-body {
@@ -447,6 +451,9 @@
     <!-- Unified 48px Global ERP Header -->
     <header class="erp-topbar">
       <div class="erp-brand">
+        <button type="button" class="erp-drawer-btn dash-drawer-btn" data-drawer-toggle="left" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
         <img src="brand/Logo%20Transparent.png" alt="ENGAGE The Youngage" />
         <span class="erp-brand-div"></span>
         <div class="erp-crumb">
@@ -464,16 +471,30 @@
       </nav>
 
       <div class="erp-top-right">
-        <input type="text" id="globalQuickSearch" class="erp-input global-search" placeholder="Search parts or kits..." />
-        <button class="erp-btn" id="btnScanNow">Sync Assets</button>
+        <input type="text" id="globalQuickSearch" class="erp-input global-search erp-hide-sm" placeholder="Search parts or kits..." />
+        <button class="erp-btn erp-hide-sm" id="btnScanNow">Sync Assets</button>
+        <button class="erp-btn" data-engage-install style="display:none;" title="Install as an app on this device">Install</button>
+        <button class="erp-btn erp-icon-btn" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2M14 19v2"/></svg>
+        </button>
         <button class="erp-btn" id="btnThemeDash">Dark</button>
-        <div class="live-pill" id="modePill"><span class="status-dot"></span>Checking server</div>
+        <div class="live-pill erp-hide-sm" id="modePill"><span class="status-dot"></span>Checking server</div>
       </div>
     </header>
 
     <div class="erp-body">
       <!-- Fixed Left ERP Navigation Rail -->
       <aside class="erp-rail" aria-label="Sidebar Navigation">
+        <div class="erp-drawer-head">
+          <span>ENGAGE Studio Menu</span>
+          <button type="button" class="erp-btn sm" data-drawer-close aria-label="Close menu">×</button>
+        </div>
+        <div class="erp-drawer-modules">
+          <a href="dashboard.html" class="is-active">Overview</a>
+          <a href="smart_circuit_sandbox.html">Circuit Sandbox</a>
+          <a href="smart_circuit_studio.html">Smart Circuit 3D</a>
+          <a href="studio3d.html">Straws &amp; Sticks 3D</a>
+        </div>
         <div class="rail-sec">Workspace</div>
         <button class="tab-btn active" data-tab="overview" data-title="Operations Overview">
           <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -784,13 +805,15 @@
         </section>
 
         <div class="footer-note">
-          <span>ENGAGE — THE YOUNGAGE • Robotics Manual Studio ERP</span>
+          <span>ENGAGE — THE YOUNGAGE • Robotics Manual Studio ERP <span id="appVersionBadge" class="ver-badge"></span></span>
           <span id="footerNote" class="tabular"></span>
         </div>
       </main>
     </div>
   </div>
 
+  <script src="assets/engage_version.js"></script>
+  <script src="assets/engage_app.js"></script>
   <script src="catalog_index.js"></script>
   <script>
     const catalog = window.ROBOTICS_CATALOG;

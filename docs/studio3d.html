@@ -2,15 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#0B70B8" />
   <title>ENGAGE — Robotics Studio 3D (Magic Straws &amp; Smart Sticks)</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
-  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228b" />
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; height: 100vh; overflow: hidden;
+      margin: 0; height: 100vh; height: 100dvh; overflow: hidden;
       background: var(--erp-canvas); color: var(--erp-text);
       display: grid; grid-template-rows: var(--erp-header-h) auto 1fr;
     }
@@ -69,7 +72,7 @@
       background-color: #1e1e22;
       background-image: linear-gradient(rgba(161,161,170,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(161,161,170,0.08) 1px, transparent 1px);
     }
-    #canvasHost { width: 100%; height: 100%; }
+    #canvasHost { width: 100%; height: 100%; touch-action: none; }
     .hud-bottom {
       position: absolute; bottom: 12px; left: 14px; right: 14px;
       background: var(--erp-surface); border: 1px solid var(--erp-border-strong);
@@ -123,7 +126,6 @@
     body.capture.clean-shot .hud-top-badge { display: none !important; }
     body.capture { grid-template-rows: 1fr; }
     body.capture .workspace { grid-template-columns: 1fr; height: 100vh; }
-    @media (max-width: 1100px) { .erp-module-nav { display: none; } }
   </style>
   <script type="importmap">
     {
@@ -138,6 +140,7 @@
   <!-- Unified 48px Global ERP Header -->
   <header class="erp-topbar">
     <div class="erp-brand">
+      <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="left" aria-label="Open products list">Products</button>
       <img src="brand/Logo%20Transparent.png" alt="ENGAGE The Youngage" />
       <span class="erp-brand-div"></span>
       <div class="erp-crumb">
@@ -155,7 +158,12 @@
     </nav>
 
     <div class="erp-top-right">
-      <button id="btnTheme" class="erp-btn">Dark Mode</button>
+      <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="right" aria-label="Open inspector">Info</button>
+      <button class="erp-btn erp-hide-sm" data-engage-install style="display:none;" title="Install as an app">Install</button>
+      <button class="erp-btn erp-icon-btn" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2M14 19v2"/></svg>
+      </button>
+      <button id="btnTheme" class="erp-btn">Dark</button>
     </div>
   </header>
 
@@ -177,6 +185,16 @@
 
   <div class="workspace">
     <aside>
+      <div class="erp-drawer-head">
+        <span>Products &amp; Navigation</span>
+        <button type="button" class="erp-btn sm" data-drawer-close aria-label="Close products">×</button>
+      </div>
+      <div class="erp-drawer-modules">
+        <a href="dashboard.html">Overview</a>
+        <a href="smart_circuit_sandbox.html">Circuit Sandbox</a>
+        <a href="smart_circuit_studio.html">Smart Circuit 3D</a>
+        <a href="studio3d.html" class="is-active">Straws &amp; Sticks 3D</a>
+      </div>
       <div class="sec-title">Filter by Grade</div>
       <div class="grade-pills" id="gradeFilter">
         <button data-g="all" class="active">All</button>
@@ -245,9 +263,17 @@
       </div>
     </div>
 
-    <aside class="right"><div id="infoPanel"></div></aside>
+    <aside class="right">
+      <div class="erp-drawer-head">
+        <span>Assembly Details</span>
+        <button type="button" class="erp-btn sm" data-drawer-close aria-label="Close details">×</button>
+      </div>
+      <div id="infoPanel"></div>
+    </aside>
   </div>
 
+  <script src="assets/engage_version.js"></script>
+  <script src="assets/engage_app.js"></script>
   <script src="studio3d_data.js"></script>
   <script type="module">
     import * as THREE from 'three';
@@ -646,6 +672,7 @@
           currentView = { type: btn.dataset.type, id: btn.dataset.id };
           if (btn.dataset.type === 'product') { const p = DATA.products.find(x => x.id === btn.dataset.id); activeStep = p ? p.step_count : 1; }
           clearTopActive(); populateSidebars(); renderScene(true);
+          if (window.innerWidth <= 1099 && window.EngageApp) window.EngageApp.closeDrawers();
         });
       });
     }
@@ -662,7 +689,7 @@
       document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
       const m = document.querySelector('meta[name="color-scheme"]');
       if (m) m.setAttribute('content', isDark ? 'dark' : 'light');
-      document.getElementById('btnTheme').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      document.getElementById('btnTheme').textContent = isDark ? 'Light' : 'Dark';
       scene.remove(grid);
       grid = new THREE.GridHelper(10, 20, isDark ? 0x3f3f46 : 0x94a3b8, isDark ? 0x27272c : 0xcbd5e1);
       scene.add(grid);
@@ -720,7 +747,25 @@
         btn.classList.add('active'); currentGrade = btn.dataset.g; populateSidebars(); renderScene(true);
       });
     });
-    window.addEventListener('resize', () => { camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(host.clientWidth, host.clientHeight); });
+    let _lastAspect3d = host.clientWidth / Math.max(host.clientHeight, 1);
+    const resize3d = (forceFit = false) => {
+      const w = Math.max(host.clientWidth, 100);
+      const h = Math.max(host.clientHeight, 100);
+      const nextAspect = w / h;
+      const flipped = Math.abs(nextAspect - _lastAspect3d) > 0.25;
+      _lastAspect3d = nextAspect;
+      camera.aspect = nextAspect;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      if ((forceFit || flipped) && rootGroup.children.length) fitCameraToGroup(rootGroup);
+    };
+    window.addEventListener('resize', () => resize3d(false));
+    window.addEventListener('orientationchange', () => setTimeout(() => resize3d(true), 200));
+    window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || currentView.type !== 'product') return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); activeStep = Math.max(1, activeStep - 1); renderScene(false); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); activeStep = Math.min(maxSteps, activeStep + 1); renderScene(false); }
+    });
 
     // Apply URL view params if provided (for automated visual QA screenshots!)
     const vType = params.get('view');

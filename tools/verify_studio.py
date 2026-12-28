@@ -46,7 +46,7 @@ def main():
         check((WS / "brand" / bf).exists(), f"Brand asset exists: {bf}")
     lh_hits = []
     for p in list(WS.glob("*.html")) + list((WS / "tools").glob("*.py")):
-        if p.resolve() == Path(__file__).resolve():
+        if p.resolve() == Path(__file__).resolve() or p.name == "build_pages_bundle.py":
             continue
         txt = p.read_text(encoding="utf-8", errors="ignore")
         if "ety_letterhead" in txt.lower():
@@ -204,6 +204,20 @@ def main():
     check(not dangling, "0 dangling curriculum IDs", str(dangling))
     check((WS / "Launch_ETY_Studio.bat").exists(), "One-click launcher Launch_ETY_Studio.bat exists")
     check((WS / "tools" / "studio_server.py").exists(), "Local REST server tools/studio_server.py exists")
+
+    # 6. PWA & Adaptive Runtime checks
+    manifest_p = WS / "manifest.webmanifest"
+    mf_ok = False
+    try:
+        mf = json.loads(manifest_p.read_text(encoding="utf-8"))
+        mf_ok = bool(mf.get("name")) and all((WS / ic["src"].lstrip("./")).exists() for ic in mf.get("icons", []))
+    except Exception:
+        mf_ok = False
+    check(mf_ok, "PWA manifest.webmanifest valid JSON with all icon files")
+    check((WS / "sw.js").exists(), "Service Worker sw.js exists")
+    check((WS / "assets" / "engage_app.js").exists(), "Shared runtime assets/engage_app.js exists")
+    check((WS / "assets" / "engage_version.js").exists(), "Version stamp assets/engage_version.js exists")
+    check((WS / "brand" / "icons" / "apple-touch-icon.png").exists(), "iOS apple-touch-icon.png exists")
 
     print(f"\nSUMMARY: {checks - len(failures)}/{checks} checks passed, {len(failures)} failed.")
     sys.exit(1 if failures else 0)

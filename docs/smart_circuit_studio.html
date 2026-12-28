@@ -2,15 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#0B70B8" />
   <title>ENGAGE — Smart Circuit 3D Studio (21 Modules &amp; 50 Activities)</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
-  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228b" />
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; height: 100vh; overflow: hidden;
+      margin: 0; height: 100vh; height: 100dvh; overflow: hidden;
       background: var(--erp-canvas); color: var(--erp-text);
       display: grid; grid-template-rows: var(--erp-header-h) auto 1fr;
     }
@@ -88,7 +91,7 @@
       background-color: #1e1e22;
       background-image: linear-gradient(rgba(161,161,170,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(161,161,170,0.08) 1px, transparent 1px);
     }
-    #canvasHost { width: 100%; height: 100%; }
+    #canvasHost { width: 100%; height: 100%; touch-action: none; }
     .hud {
       position: absolute; top: 12px; left: 14px;
       background: var(--erp-surface); border: 1px solid var(--erp-border-strong);
@@ -145,7 +148,6 @@
     body.capture { grid-template-rows: 1fr; }
     body.capture .workspace { grid-template-columns: 1fr; height: 100vh; }
     body.capture.clean .hud { display: none !important; }
-    @media (max-width: 1100px) { .erp-module-nav { display: none; } }
   </style>
   <script type="importmap">
     {
@@ -160,6 +162,7 @@
   <!-- Unified 48px Global ERP Header -->
   <header class="erp-topbar">
     <div class="erp-brand">
+      <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="left" aria-label="Open activities list">Activities</button>
       <img src="brand/Logo%20Transparent.png" alt="ENGAGE The Youngage" />
       <span class="erp-brand-div"></span>
       <div class="erp-crumb">
@@ -177,8 +180,13 @@
     </nav>
 
     <div class="erp-top-right">
+      <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="right" aria-label="Open inspector">Info</button>
+      <button class="erp-btn erp-hide-sm" data-engage-install style="display:none;" title="Install as an app">Install</button>
+      <button class="erp-btn erp-icon-btn" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2M14 19v2"/></svg>
+      </button>
       <button id="btnThemeSc3d" class="erp-btn">Dark</button>
-      <a href="smart_circuit_sandbox.html" class="erp-btn primary">Open Sandbox</a>
+      <a href="smart_circuit_sandbox.html" class="erp-btn primary erp-hide-sm">Open Sandbox</a>
     </div>
   </header>
 
@@ -213,6 +221,16 @@
 
   <div class="workspace">
     <aside>
+      <div class="erp-drawer-head">
+        <span>Activities &amp; Parts</span>
+        <button type="button" class="erp-btn sm" data-drawer-close aria-label="Close list">×</button>
+      </div>
+      <div class="erp-drawer-modules">
+        <a href="dashboard.html">Overview</a>
+        <a href="smart_circuit_sandbox.html">Circuit Sandbox</a>
+        <a href="smart_circuit_studio.html" class="is-active">Smart Circuit 3D</a>
+        <a href="studio3d.html">Straws &amp; Sticks 3D</a>
+      </div>
       <div class="side-tabs">
         <button id="tabActs" class="side-tab active">Activities (50)</button>
         <button id="tabComps" class="side-tab">Components (21)</button>
@@ -264,11 +282,19 @@
       </div>
     </div>
     <aside class="right" id="infoPanel">
-      <div class="sec-title">Assembly Inspector</div>
-      <div class="meta-box">Select any of the <strong>50 Activities</strong> to view its 3D assembly on the 9×7 yellow magnet base plate, or switch to <strong>Components (21)</strong> to inspect each individual module and its 2D schematic symbol.</div>
+      <div class="erp-drawer-head">
+        <span>Assembly Inspector</span>
+        <button type="button" class="erp-btn sm" data-drawer-close aria-label="Close inspector">×</button>
+      </div>
+      <div id="infoPanelBody" style="display:flex;flex-direction:column;gap:9px;">
+        <div class="sec-title">Assembly Inspector</div>
+        <div class="meta-box">Select any of the <strong>50 Activities</strong> to view its 3D assembly on the 9×7 yellow magnet base plate, or switch to <strong>Components (21)</strong> to inspect each individual module and its 2D schematic symbol.</div>
+      </div>
     </aside>
   </div>
 
+  <script src="assets/engage_version.js"></script>
+  <script src="assets/engage_app.js"></script>
   <script src="smart_circuit_data.js"></script>
   <script src="sc_activities_data.js"></script>
   <script type="module">
@@ -932,7 +958,7 @@
         if (hasM('sc_09_adj_module')) capBadges.push('<span class="badge">Conductor Probe (ADJ)</span>');
         if (hasM('sc_02_capacitor')) capBadges.push('<span class="badge">RC Energy (1000µF)</span>');
         const st = meta.story || {};
-        document.getElementById('infoPanel').innerHTML = `
+        document.getElementById('infoPanelBody').innerHTML = `
           <div class="sec-title">Activity #${String(meta.num).padStart(2, '0')}</div>
           <h3 style="margin:2px 0 5px;font-size:0.93rem;color:var(--erp-text);">${meta.name}</h3>
           <div style="margin-bottom:6px;">
@@ -951,7 +977,7 @@
           <div class="meta-box" style="padding:4px 10px;"><table style="width:100%;border-collapse:collapse;">${bomHtml}</table></div>
         `;
       } else {
-        document.getElementById('infoPanel').innerHTML = `
+        document.getElementById('infoPanelBody').innerHTML = `
           <div class="sec-title">Custom Sandbox Circuit</div>
           <h3 style="margin:2px 0 6px;font-size:0.98rem;">${name}</h3>
           <div class="meta-box">
@@ -1001,7 +1027,7 @@
         cell.add(lbl);
         rootGroup.add(cell);
       }));
-      document.getElementById('infoPanel').innerHTML = `
+      document.getElementById('infoPanelBody').innerHTML = `
         <div class="sec-title">Smart Circuit Kit Summary</div>
         <div class="meta-box">
           <strong>21 Textured 3D GLBs + 50 Assembled Activities</strong><br/><br/>
@@ -1039,7 +1065,7 @@
       const model = await loadGlb(it.glb_web);
       rootGroup.add(model);
       document.getElementById('hud').textContent = `#${it.num} ${it.name} • ${it.magnet_count} Magnet Ring(s)`;
-      document.getElementById('infoPanel').innerHTML = `
+      document.getElementById('infoPanelBody').innerHTML = `
         <div class="sec-title">Item #${it.num}</div>
         <h3 style="margin:2px 0 6px;">${it.name}</h3>
         <div style="margin-bottom:8px;">
@@ -1105,7 +1131,7 @@
       document.querySelectorAll('#actList .item-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const act = ACTIVITIES.find(x => x.num === Number(btn.dataset.act));
-          if (act) showAssembly(`#${String(act.num).padStart(2, '0')} ${act.name}`, act.layout, 'iso', act);
+          if (act) { showAssembly(`#${String(act.num).padStart(2, '0')} ${act.name}`, act.layout, 'iso', act); if (window.innerWidth <= 1099 && window.EngageApp) window.EngageApp.closeDrawers(); }
         });
       });
     }
@@ -1123,7 +1149,7 @@
       `<button class="item-btn" data-id="${it.id}"><span class="swatch" style="background:${it.plate_color}"></span><span>#${it.num} ${it.name}</span></button>`
     ).join('');
     document.querySelectorAll('#list .item-btn').forEach(btn => {
-      btn.addEventListener('click', () => showItem(btn.dataset.id, 'iso'));
+      btn.addEventListener('click', () => { showItem(btn.dataset.id, 'iso'); if (window.innerWidth <= 1099 && window.EngageApp) window.EngageApp.closeDrawers(); });
     });
 
     // Wire bottom progressive Step-by-Step 3D Builder bar (mirrors studio3d.html!)
@@ -1225,14 +1251,25 @@
       const a = document.createElement('a'); a.download = 'smart_circuit_snapshot.png';
       a.href = renderer.domElement.toDataURL('image/png'); a.click();
     };
-    function resizeCanvas() {
+    let _lastAspect = host.clientWidth / Math.max(host.clientHeight, 1);
+    function resizeCanvas(forceFit = false) {
       const w = Math.max(host.clientWidth, 100);
       const h = Math.max(host.clientHeight, 100);
-      camera.aspect = w / h;
+      const nextAspect = w / h;
+      const flipped = Math.abs(nextAspect - _lastAspect) > 0.25;
+      _lastAspect = nextAspect;
+      camera.aspect = nextAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if ((forceFit || flipped) && rootGroup.children.length) fitCam(rootGroup, lastViewMode);
     }
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', () => resizeCanvas(false));
+    window.addEventListener('orientationchange', () => setTimeout(() => resizeCanvas(true), 200));
+    window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || !scParts.length) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('scStepPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); document.getElementById('scStepNext').click(); }
+    });
     resizeCanvas();
 
     // Route query parameters

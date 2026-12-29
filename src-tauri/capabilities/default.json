@@ -1,0 +1,9 @@
+{
+  "identifier": "default",
+  "description": "Default window & updater permissions for ENGAGE Robotics Studio",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "updater:default"
+  ]
+}

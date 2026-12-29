@@ -9,7 +9,25 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
-  <link rel="stylesheet" href="assets/engage_erp.css?v=20261229" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261229b" />
+  <link rel="stylesheet" href="assets/engage_app_ui.css?v=20261229b" />
+  <style>
+    .sc-win-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 118px 1fr; grid-template-rows: 1fr auto; gap: 8px; padding: 8px; pointer-events: none; z-index: 6; }
+    .sc-win-grid.off { display: none; }
+    .sc-win-grid > * { pointer-events: auto; }
+    .sc-pill-rail { grid-row: 1 / 3; background: var(--erp-surface); border: 1px solid var(--erp-border); border-radius: 12px; padding: 8px 6px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; box-shadow: var(--erp-shadow-sm); }
+    .sc-win-spacer { pointer-events: none !important; }
+    .sc-explain-bar { grid-column: 2; background: var(--erp-surface); border: 1px solid var(--erp-border); border-radius: 12px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--erp-shadow-sm); }
+    .sc-win-on .hud { left: 136px; top: 12px; z-index: 8; }
+    .sc-win-on .sc-hud-bottom { display: none !important; }
+    @media (max-width: 720px) {
+      .sc-win-grid { grid-template-columns: 60px 1fr; gap: 6px; padding: 6px; }
+      .sc-pill-rail { grid-row: 1; }
+      .sc-explain-bar { grid-column: 1 / 3; flex-direction: column; align-items: stretch; }
+      .sc-win-on .hud { display: none !important; }
+    }
+    body.capture .sc-win-grid { display: none !important; }
+  </style>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -257,6 +275,22 @@
     <div class="vp">
       <div id="canvasHost"></div>
       <div class="hud" id="hud">Loading Smart Circuit 3D Studio...</div>
+      <div class="sc-win-grid off" id="scWinGrid">
+        <div class="sc-pill-rail" id="scPillRail" aria-label="Activity Steps"></div>
+        <div class="sc-win-spacer"></div>
+        <div class="sc-explain-bar" id="scExplainBar">
+          <div class="win-explain-copy">
+            <strong id="scExpTitle">Step 1</strong>
+            <p id="scExpText"></p>
+            <small id="scExpTip"></small>
+          </div>
+          <div class="win-explain-nav">
+            <button type="button" class="erp-btn sm" id="scWinPrev">‹ Prev</button>
+            <button type="button" class="erp-btn primary sm" id="scWinNext">Next ›</button>
+            <button type="button" class="erp-btn sm" id="scWinDone">Mark Done</button>
+          </div>
+        </div>
+      </div>
       <div class="sc-hud-bottom" id="scHudBottom">
         <div class="sc-hud-group">
           <span>Layout</span>
@@ -297,6 +331,7 @@
   </div>
 
   <script src="assets/engage_version.js"></script>
+  <script src="assets/engage_backend.js"></script>
   <script src="assets/engage_app.js"></script>
   <script src="smart_circuit_data.js"></script>
   <script src="sc_activities_data.js"></script>
@@ -440,6 +475,46 @@
         if (stObj) document.getElementById('hud').textContent = `Step ${stObj.step}/${scMaxStep}: ${stObj.title.slice(0, 78)}${stObj.title.length > 78 ? '…' : ''}`;
       } else if (scCurrentMeta) {
         document.getElementById('hud').textContent = `#${String(scCurrentMeta.num).padStart(2,'0')} ${scCurrentMeta.name}`;
+      }
+      // Sync Windowed Step-Pill Rail + Bottom Explanation Bar
+      const wg = document.getElementById('scWinGrid');
+      const vpEl = document.querySelector('.vp');
+      if (wg && scCurrentMeta && scMaxStep >= 1) {
+        wg.classList.remove('off');
+        if (vpEl) vpEl.classList.add('sc-win-on');
+        const rail = document.getElementById('scPillRail');
+        const pills = [];
+        for (let s = 1; s <= scMaxStep; s++) {
+          pills.push(`<button type="button" class="step-pill-btn ${scActiveStep === s ? 'active' : (s < scActiveStep ? 'done' : '')}" data-pill="${s}"><span><span class="st-word">Step </span>${s}</span>${s < scActiveStep ? '<span>✓</span>' : ''}</button>`);
+        }
+        pills.push(`<button type="button" class="step-pill-btn ${isAll ? 'active' : ''}" data-pill="${scMaxStep}"><span>All</span></button>`);
+        rail.innerHTML = pills.join('');
+        rail.querySelectorAll('button').forEach(b => {
+          b.onclick = () => { scActiveStep = Number(b.dataset.pill); applyScStepState(false); };
+        });
+        const curStep = (scCurrentMeta.steps || []).find(x => x.step === scActiveStep);
+        document.getElementById('scExpTitle').textContent = isAll ? `#${String(scCurrentMeta.num).padStart(2,'0')} ${scCurrentMeta.name} — Complete` : `Step ${scActiveStep} of ${scMaxStep}`;
+        document.getElementById('scExpText').textContent = isAll
+          ? ((scCurrentMeta.story && scCurrentMeta.story.what_happens) || scCurrentMeta.desc || 'All connections placed.')
+          : ((curStep && curStep.title) || '');
+        document.getElementById('scExpTip').textContent = (scCurrentMeta.story && scCurrentMeta.story.analogy) ? `Like home: ${scCurrentMeta.story.analogy}` : '';
+        const dBtn = document.getElementById('scWinDone');
+        const k = `sc_${scCurrentMeta.num}`;
+        const done = window.EngageBackend && window.EngageBackend.isCompleted(k);
+        dBtn.textContent = done ? '✓ Done' : 'Mark Done';
+        dBtn.classList.toggle('primary', false);
+        dBtn.onclick = () => {
+          if (window.EngageBackend) {
+            window.EngageBackend.toggleCompleted(k);
+            applyScStepState(false);
+          }
+        };
+        document.getElementById('scWinPrev').onclick = () => { scActiveStep = Math.max(1, scActiveStep - 1); applyScStepState(false); };
+        document.getElementById('scWinNext').onclick = () => { scActiveStep = Math.min(scMaxStep, scActiveStep + 1); applyScStepState(false); };
+        if (window.EngageBackend) window.EngageBackend.setLastActivity({ title: `#${String(scCurrentMeta.num).padStart(2,'0')} ${scCurrentMeta.name}`, url: `smart_circuit_studio.html?view=activity&num=${scCurrentMeta.num}` });
+      } else if (wg) {
+        wg.classList.add('off');
+        if (vpEl) vpEl.classList.remove('sc-win-on');
       }
       if (fit) fitCam(rootGroup, scLayoutMode === 'circle' ? 'top' : lastViewMode);
     }

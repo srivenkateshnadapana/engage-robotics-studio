@@ -241,6 +241,7 @@
     </div>
     <div class="erp-ribbon-group app-hide-tablet" style="margin-left:auto;">
       <span class="erp-ribbon-lbl">File</span>
+      <button id="btnSaveMyBuild" title="Save custom circuit to My Builds">Save Build</button>
       <button id="btnSaveJson">Save JSON</button>
       <button id="btnLoadJson">Open JSON</button>
       <input type="file" id="fileInput" accept=".json" style="display:none" />
@@ -376,6 +377,7 @@
   </div>
 
   <script src="assets/engage_version.js"></script>
+  <script src="assets/engage_backend.js"></script>
   <script src="assets/engage_app.js"></script>
   <script src="sc_activities_data.js"></script>
   <script>
@@ -1722,9 +1724,23 @@
     };
     applySbTheme((() => { try { return localStorage.getItem('engage_theme') === 'dark'; } catch (e) { return false; } })());
     document.getElementById('btnThemeSb').onclick = () => applySbTheme(!document.body.classList.contains('dark'));
+    const saveToMyBuilds = () => {
+      if (!state.modules.length) { alert('Place at least one module on the board before saving.'); return; }
+      const defName = currentActivity ? `${currentActivity.name} (Copy)` : `My Circuit ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      const name = prompt('Name your custom prototype:', defName);
+      if (!name) return;
+      if (window.EngageBackend) {
+        window.EngageBackend.saveMyBuild(name, JSON.parse(JSON.stringify(state)));
+        if (window.EngageApp) window.EngageApp.showToast(`Saved "${name}" to My Builds`);
+      }
+    };
+    const smb = document.getElementById('btnSaveMyBuild');
+    if (smb) smb.onclick = saveToMyBuilds;
+
     // Register mobile/tablet `•••` sheet actions
     if (window.EngageApp && window.EngageApp.registerActions) {
       window.EngageApp.registerActions([
+        { label: 'Save to My Builds', onClick: saveToMyBuilds },
         { label: 'View Circuit in 3D →', onClick: () => document.getElementById('btnView3D').click() },
         { label: 'Flip +/− Polarity', onClick: () => document.getElementById('btnFlip').click() },
         { label: 'Swap Power Leads (+ ↔ −)', onClick: () => document.getElementById('btnSwapPow').click() },
@@ -1735,8 +1751,30 @@
     }
     const params = new URLSearchParams(location.search);
     if (params.get('capture') === '1') document.body.classList.add('capture');
+    const modeParam = params.get('mode');
+    const loadId = params.get('load');
     const actParam = Number(params.get('activity'));
-    loadActivity(actParam >= 1 && actParam <= 50 ? actParam : 31); // open on awesome Parallel LEDs by default!
+    if (loadId && window.EngageBackend) {
+      const saved = window.EngageBackend.getMyBuilds().find(x => x.id === loadId);
+      if (saved && saved.layout) {
+        state = JSON.parse(JSON.stringify(saved.layout));
+        currentActivity = null;
+        document.getElementById('tipPill').textContent = `Loaded "${saved.name}" — Blank Prototyping Lab`;
+        render();
+      } else {
+        state.modules = []; state.wires = []; currentActivity = null; render();
+      }
+    } else if (modeParam === 'lab' || !actParam) {
+      // Dedicated Blank Free Prototyping Lab (zero preloaded activity!)
+      state.modules = []; state.wires = []; state.pos = [0, 2]; state.neg = [0, 4];
+      currentActivity = null;
+      const cr = document.querySelector('.erp-crumb strong');
+      if (cr) cr.textContent = 'Blank Prototyping Lab';
+      document.getElementById('tipPill').textContent = 'Blank 9×7 Lab — Drag or tap modules to invent your own circuit!';
+      render();
+    } else {
+      loadActivity(Math.min(50, Math.max(1, actParam)));
+    }
 
     // Smooth RC capacitor fade + 3-color RGB LED cycling (Red -> Green -> Blue)!
     if (params.get('capture') !== '1') {

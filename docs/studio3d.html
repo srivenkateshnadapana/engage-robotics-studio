@@ -9,7 +9,26 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
-  <link rel="stylesheet" href="assets/engage_erp.css?v=20261229" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261229b" />
+  <link rel="stylesheet" href="assets/engage_app_ui.css?v=20261229b" />
+  <style>
+    .s3d-win-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 118px 1fr; grid-template-rows: 1fr auto; gap: 8px; padding: 8px; pointer-events: none; z-index: 6; }
+    .s3d-win-grid.off { display: none; }
+    .s3d-win-grid > * { pointer-events: auto; }
+    .s3d-pill-rail { grid-row: 1 / 3; background: var(--erp-surface); border: 1px solid var(--erp-border); border-radius: 12px; padding: 8px 6px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; box-shadow: var(--erp-shadow-sm); }
+    .s3d-win-spacer { pointer-events: none !important; }
+    .s3d-explain-bar { grid-column: 2; background: var(--erp-surface); border: 1px solid var(--erp-border); border-radius: 12px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--erp-shadow-sm); }
+    .s3d-win-on .hud-top-badge { left: 136px; top: 12px; z-index: 8; }
+    .s3d-win-on .hud-bottom { display: none !important; }
+    .s3d-win-on .hud-tip { display: none !important; }
+    @media (max-width: 720px) {
+      .s3d-win-grid { grid-template-columns: 60px 1fr; gap: 6px; padding: 6px; }
+      .s3d-pill-rail { grid-row: 1; }
+      .s3d-explain-bar { grid-column: 1 / 3; flex-direction: column; align-items: stretch; }
+      .s3d-win-on .hud-top-badge { display: none !important; }
+    }
+    body.capture .s3d-win-grid { display: none !important; }
+  </style>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -218,6 +237,22 @@
       <div id="canvasHost"></div>
       <div class="hud-top-badge" id="hudLabel">Loading 3D Studio...</div>
       <div class="hud-tip">Drag: Orbit • Scroll: Zoom to cursor • Right-drag: Pan</div>
+      <div class="s3d-win-grid off" id="s3dWinGrid">
+        <div class="s3d-pill-rail" id="s3dPillRail" aria-label="Build Steps"></div>
+        <div class="s3d-win-spacer"></div>
+        <div class="s3d-explain-bar" id="s3dExplainBar">
+          <div class="win-explain-copy">
+            <strong id="s3dExpTitle">Step 1</strong>
+            <p id="s3dExpText"></p>
+            <small id="s3dExpTip"></small>
+          </div>
+          <div class="win-explain-nav">
+            <button type="button" class="erp-btn sm" id="s3dWinPrev">‹ Prev</button>
+            <button type="button" class="erp-btn primary sm" id="s3dWinNext">Next ›</button>
+            <button type="button" class="erp-btn sm" id="s3dWinDone">Mark Done</button>
+          </div>
+        </div>
+      </div>
       <div class="hud-bottom">
         <div class="hud-group">
           <span>Layout</span>
@@ -277,6 +312,7 @@
   </div>
 
   <script src="assets/engage_version.js"></script>
+  <script src="assets/engage_backend.js"></script>
   <script src="assets/engage_app.js"></script>
   <script src="studio3d_data.js"></script>
   <script type="module">
@@ -563,6 +599,10 @@
       const stepSlider = document.getElementById('stepSlider');
 
       if (currentView.type === 'grid') {
+        const s3wg = document.getElementById('s3dWinGrid');
+        const vpw = document.querySelector('.viewport-wrap');
+        if (s3wg) s3wg.classList.add('off');
+        if (vpw) vpw.classList.remove('s3d-win-on');
         const isComp = currentView.mode === 'components';
         const items = isComp ? DATA.components : getFilteredProducts(currentView.mode === 'all' ? null : currentView.mode);
         const cols = Math.ceil(Math.sqrt(Math.max(1, items.length)));
@@ -649,6 +689,32 @@
         info.querySelectorAll('.step-card').forEach(el => {
           el.addEventListener('click', () => { activeStep = Number(el.dataset.step); renderScene(false); });
         });
+        // Sync Windowed Step-Pill Rail + Bottom Explanation Bar
+        const s3wg = document.getElementById('s3dWinGrid');
+        const vpw = document.querySelector('.viewport-wrap');
+        if (s3wg) {
+          s3wg.classList.remove('off');
+          if (vpw) vpw.classList.add('s3d-win-on');
+          const rail = document.getElementById('s3dPillRail');
+          const pills = [];
+          for (let s = 1; s <= maxSteps; s++) {
+            pills.push(`<button type="button" class="step-pill-btn ${activeStep === s ? 'active' : (s < activeStep ? 'done' : '')}" data-s3p="${s}"><span><span class="st-word">Step </span>${s}</span>${s < activeStep ? '<span>✓</span>' : ''}</button>`);
+          }
+          pills.push(`<button type="button" class="step-pill-btn ${activeStep >= maxSteps ? 'active' : ''}" data-s3p="${maxSteps}"><span>All</span></button>`);
+          rail.innerHTML = pills.join('');
+          rail.querySelectorAll('button').forEach(b => { b.onclick = () => { activeStep = Number(b.dataset.s3p); renderScene(false); }; });
+          const stObj = (prod.steps || []).find(x => x.step === activeStep);
+          document.getElementById('s3dExpTitle').textContent = activeStep >= maxSteps ? `${prod.name} — Complete` : `Step ${activeStep} of ${maxSteps}`;
+          document.getElementById('s3dExpText').textContent = (stObj && stObj.title) || prod.experiment || '';
+          document.getElementById('s3dExpTip').textContent = prod.experiment ? `Explore: ${prod.experiment}` : '';
+          document.getElementById('s3dWinPrev').onclick = () => { activeStep = Math.max(1, activeStep - 1); renderScene(false); };
+          document.getElementById('s3dWinNext').onclick = () => { activeStep = Math.min(maxSteps, activeStep + 1); renderScene(false); };
+          const dBtn = document.getElementById('s3dWinDone');
+          const k = `s3d_${prod.id}`;
+          dBtn.textContent = (window.EngageBackend && window.EngageBackend.isCompleted(k)) ? '✓ Done' : 'Mark Done';
+          dBtn.onclick = () => { if (window.EngageBackend) { window.EngageBackend.toggleCompleted(k); renderScene(false); } };
+          if (window.EngageBackend) window.EngageBackend.setLastActivity({ title: prod.name, url: `studio3d.html?view=product&id=${encodeURIComponent(prod.id)}` });
+        }
       } else if (currentView.type === 'component') {
         const comp = DATA.components.find(c => c.id === currentView.id);
         if (!comp) return;

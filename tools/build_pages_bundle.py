@@ -124,6 +124,20 @@ def main():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(NM_THREE / rel, dst)
 
+    # 4b. Auto-generate docs/latest.json for in-app update checks
+    latest_meta = {
+        "version": build_ver,
+        "releaseDate": datetime.date.today().isoformat(),
+        "notes": "Latest ENGAGE Robotics Studio release (Telangana & AP ready, Windowed Step Workspace, Blank Prototyping Lab).",
+        "downloads": {
+            "windows_exe": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
+            "windows_msi": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
+            "android_apk": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
+            "ios_ipa": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
+        },
+    }
+    (OUT / "latest.json").write_text(json.dumps(latest_meta, indent=2) + "\n", encoding="utf-8")
+
     # 5. Verify zero letterhead, valid manifest JSON, & zero broken local links inside docs/
     errors = []
     manifest = json.loads((OUT / "manifest.webmanifest").read_text(encoding="utf-8"))

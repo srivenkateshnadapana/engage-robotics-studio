@@ -1,0 +1,11 @@
+{
+  "version": "v2026.12.29-04",
+  "releaseDate": "2026-12-29",
+  "notes": "Latest ENGAGE Robotics Studio release (Telangana & AP ready, Windowed Step Workspace, Blank Prototyping Lab).",
+  "downloads": {
+    "windows_exe": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
+    "windows_msi": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
+    "android_apk": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
+    "ios_ipa": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest"
+  }
+}

@@ -14,13 +14,15 @@ ready for GitHub Desktop -> Commit -> Push -> GitHub Pages!
 
 import datetime
 import json
+import os
 import re
 import shutil
 import sys
 from pathlib import Path
 from urllib.parse import unquote
 
-WS = Path(r"C:\Users\WELCOME\Documents\Venkatesh\PD")
+# Resolve dynamically so this works identically on Windows, macOS, Linux, and GitHub Actions CI
+WS = Path(__file__).resolve().parent.parent
 OUT = WS / "docs"
 NM_THREE = WS / "node_modules" / "three"
 
@@ -78,8 +80,30 @@ def bump_version():
     return new_ver
 
 
+def read_current_version():
+    ver_file = WS / "assets" / "engage_version.js"
+    if ver_file.exists():
+        m = re.search(r'"(v[^"]+)"', ver_file.read_text(encoding="utf-8"))
+        if m:
+            return m.group(1)
+    return f"v{datetime.date.today().strftime('%Y.%m.%d')}-01"
+
+
 def main():
-    build_ver = bump_version()
+    skip_bump = ("--no-bump" in sys.argv) or (os.environ.get("NO_VERSION_BUMP") == "1")
+    build_ver = read_current_version() if skip_bump else bump_version()
+
+    # Preserve committed docs/vendor/three/ in memory in case node_modules/three isn't installed (e.g. GitHub Actions CI)
+    three_backup = {}
+    existing_vendor = OUT / "vendor" / "three"
+    for rel in THREE_FILES:
+        src_nm = NM_THREE / rel
+        src_doc = existing_vendor / rel
+        if src_nm.exists():
+            three_backup[rel] = src_nm.read_bytes()
+        elif src_doc.exists():
+            three_backup[rel] = src_doc.read_bytes()
+
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -118,11 +142,18 @@ def main():
         shutil.copytree(WS / "brand" / "icons", OUT / "brand" / "icons")
     shutil.copytree(WS / "sc_assets", OUT / "sc_assets")
 
-    # 4. Minimal Three.js runtime (6 files = 2.28 MB)
+    # 4. Minimal Three.js runtime (6 files = 2.28 MB, from node_modules OR preserved docs/vendor/three/)
+    missing_three = []
     for rel in THREE_FILES:
         dst = OUT / "vendor" / "three" / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(NM_THREE / rel, dst)
+        if rel in three_backup:
+            dst.write_bytes(three_backup[rel])
+        else:
+            missing_three.append(rel)
+    if missing_three:
+        print("ERRORS: Missing Three.js runtime files:", missing_three)
+        sys.exit(1)
 
     # 4b. Auto-generate docs/latest.json for in-app update checks
     latest_meta = {

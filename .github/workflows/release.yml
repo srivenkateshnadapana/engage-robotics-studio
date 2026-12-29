@@ -23,10 +23,14 @@ jobs:
           node-version: "22"
       - uses: dtolnay/rust-toolchain@stable
       - name: Build web bundle (docs/)
-        run: python tools/build_pages_bundle.py
+        env:
+          NO_VERSION_BUMP: "1"
+        run: python tools/build_pages_bundle.py --no-bump
       - name: Install Tauri CLI
         run: npm install --no-audit --no-fund @tauri-apps/cli
       - name: Build NSIS (.exe) & WiX (.msi)
+        env:
+          NO_VERSION_BUMP: "1"
         run: npx tauri build --bundles nsis,msi
       - uses: actions/upload-artifact@v4
         with:
@@ -51,7 +55,9 @@ jobs:
           distribution: "temurin"
           java-version: "17"
       - name: Build web bundle (docs/)
-        run: python tools/build_pages_bundle.py
+        env:
+          NO_VERSION_BUMP: "1"
+        run: python tools/build_pages_bundle.py --no-bump
       - name: Install Capacitor & build APK
         run: |
           npm install --no-audit --no-fund
@@ -75,7 +81,9 @@ jobs:
         with:
           node-version: "22"
       - name: Build web bundle (docs/)
-        run: python tools/build_pages_bundle.py
+        env:
+          NO_VERSION_BUMP: "1"
+        run: python tools/build_pages_bundle.py --no-bump
       - name: Sync Capacitor iOS
         run: |
           npm install --no-audit --no-fund

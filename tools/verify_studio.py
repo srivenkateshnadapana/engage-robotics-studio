@@ -219,6 +219,16 @@ def main():
     check((WS / "assets" / "engage_version.js").exists(), "Version stamp assets/engage_version.js exists")
     check((WS / "brand" / "icons" / "apple-touch-icon.png").exists(), "iOS apple-touch-icon.png exists")
 
+    # 7. Internal Separation & Dev Guide exports
+    check((WS / "admin_local.html").exists(), "Local-only admin_local.html exists")
+    check((WS / "DEVELOPMENT_GUIDE.md").exists(), "DEVELOPMENT_GUIDE.md exists")
+    check((DR / "docs_internal" / "DEVELOPMENT_GUIDE.docx").exists(), "DEVELOPMENT_GUIDE.docx exists")
+    check((DR / "docs_internal" / "DEVELOPMENT_GUIDE.pdf").exists(), "DEVELOPMENT_GUIDE.pdf exists")
+    docs_dir = WS / "docs"
+    if docs_dir.exists():
+        leaked = [fn for fn in ("admin_local.html", "DEVELOPMENT_GUIDE.md", "catalog_index.js") if (docs_dir / fn).exists()]
+        check(not leaked, "No internal admin/dev files inside public docs/", str(leaked))
+
     print(f"\nSUMMARY: {checks - len(failures)}/{checks} checks passed, {len(failures)} failed.")
     sys.exit(1 if failures else 0)
 

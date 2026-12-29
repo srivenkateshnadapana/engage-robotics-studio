@@ -31,7 +31,6 @@ HTML_FILES = [
     "studio3d.html",
 ]
 JS_FILES = [
-    "catalog_index.js",
     "smart_circuit_data.js",
     "sc_activities_data.js",
     "studio3d_data.js",
@@ -143,6 +142,9 @@ def main():
                 errors.append(f"{p.name}: missing {r}")
     if any("letterhead" in f.name.lower() for f in (OUT / "brand").iterdir()):
         errors.append("Letterhead file found in docs/brand/")
+    for forbidden in ("admin_local.html", "DEVELOPMENT_GUIDE.md", "DEVELOPMENT_GUIDE.docx", "DEVELOPMENT_GUIDE.pdf"):
+        if (OUT / forbidden).exists():
+            errors.append(f"Internal file leaked into docs/: {forbidden}")
 
     total_bytes = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
     file_count = sum(1 for f in OUT.rglob("*") if f.is_file())

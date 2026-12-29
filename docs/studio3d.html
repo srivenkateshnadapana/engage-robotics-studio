@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
-  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228b" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261229" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -126,6 +126,7 @@
     body.capture.clean-shot .hud-top-badge { display: none !important; }
     body.capture { grid-template-rows: 1fr; }
     body.capture .workspace { grid-template-columns: 1fr; height: 100vh; }
+    @media (max-width: 1024px) { body:not(.capture) { grid-template-rows: var(--erp-header-h) 1fr; } }
   </style>
   <script type="importmap">
     {
@@ -158,17 +159,20 @@
     </nav>
 
     <div class="erp-top-right">
-      <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="right" aria-label="Open inspector">Info</button>
-      <button class="erp-btn erp-hide-sm" data-engage-install style="display:none;" title="Install as an app">Install</button>
-      <button class="erp-btn erp-icon-btn" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
+      <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="right" aria-label="Open steps and details">Steps</button>
+      <button class="erp-btn app-hide-tablet" data-engage-install style="display:none;" title="Install as an app">Install</button>
+      <button class="erp-btn erp-icon-btn app-hide-tablet" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2M14 19v2"/></svg>
       </button>
-      <button id="btnTheme" class="erp-btn">Dark</button>
+      <button id="btnTheme" class="erp-btn app-hide-tablet">Dark</button>
+      <button type="button" class="app-more-btn" data-engage-more aria-label="More options">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
     </div>
   </header>
 
   <!-- Secondary Grouped 3D Action Ribbon -->
-  <div class="erp-ribbon" role="toolbar" aria-label="Showcase Controls">
+  <div class="erp-ribbon app-hide-tablet" role="toolbar" aria-label="Showcase Controls">
     <div class="erp-ribbon-group">
       <span class="erp-ribbon-lbl">Showcase</span>
       <button id="btnGridAll" class="primary">All 16 Showcase</button>
@@ -576,17 +580,17 @@
           cell.add(objGrp);
           rootGroup.add(cell);
         });
-        hud.textContent = isComp ? `7 Fixed Components` : `Showcase: ${items.length} Products (v3 Fixed Parts)`;
+        hud.textContent = isComp ? `7 Kit Components` : `${items.length} Builds Showcase`;
         stepSlider.disabled = true; document.getElementById('stepVal').textContent = 'All';
         info.innerHTML = `
-          <div class="sec-title">Fixed Solid Parts Audit (v3)</div>
-          <h3 style="margin:4px 0 8px;font-size:0.95rem;">${isComp ? '7 Exact Kit Components' : 'Multi-Product Showcase'}</h3>
+          <div class="sec-title">Magic Straws &amp; Smart Sticks</div>
+          <h3 style="margin:4px 0 8px;font-size:0.95rem;">${isComp ? '7 Kit Components' : 'All Builds Showcase'}</h3>
           <div class="exp-box">
-            <strong>Physical Fidelity Verified:</strong><br/>
-            • <strong>Magic Straws:</strong> Strictly rigid orthogonal 6-way yellow crosses + smooth curved flexible blue straws (<strong>0 prong overlaps</strong>)<br/>
-            • <strong>Smart Sticks:</strong> Strictly 3 fixed rod lengths (<code>0.16</code> / <code>0.24</code> / <code>0.36</code>, <strong>0.0000 length error</strong>) + exact molded fixed shapes &amp; C-clip collars
+            <strong>Real Kit Parts:</strong><br/>
+            • <strong>Magic Straws:</strong> Rigid 6-way yellow connectors with smooth bendable blue straws.<br/>
+            • <strong>Smart Sticks:</strong> Three standard rod lengths with snap-on molded shapes &amp; C-clip collars.
           </div>
-          <p style="font-size:0.75rem;color:var(--muted);margin-top:10px;">Click any product on the left to inspect every real joint up close.</p>
+          <p style="font-size:0.75rem;color:var(--muted);margin-top:10px;">Tap any build to rotate it and follow step-by-step instructions.</p>
         `;
       } else if (currentView.type === 'product') {
         const prod = DATA.products.find(p => p.id === currentView.id);
@@ -651,7 +655,7 @@
         stepSlider.disabled = true; document.getElementById('stepVal').textContent = '1/1';
         comp.items.forEach(it => rootGroup.add(buildItemMesh(it, 1.0, false)));
         hud.textContent = `Component: ${comp.name}`;
-        info.innerHTML = `<div class="sec-title">Fixed Solid Component</div><h3 style="margin:2px 0 8px;font-size:0.95rem;">${comp.name}</h3><p style="font-size:0.77rem;color:var(--muted);">Category: <code>${comp.category}</code><br/>GLB: <strong>${(comp.glb_bytes/1024).toFixed(1)} KB</strong></p>`;
+        info.innerHTML = `<div class="sec-title">Kit Component</div><h3 style="margin:2px 0 8px;font-size:0.95rem;">${comp.name}</h3><p style="font-size:0.8rem;color:var(--muted);">Drag to rotate and pinch/scroll to inspect the connector shape from every angle.</p>`;
       }
       if (refit) fitCameraToGroup(rootGroup);
     }
@@ -759,6 +763,17 @@
       renderer.setSize(w, h);
       if ((forceFit || flipped) && rootGroup.children.length) fitCameraToGroup(rootGroup);
     };
+    if (window.EngageApp && window.EngageApp.registerActions) {
+      window.EngageApp.registerActions([
+        { label: 'All 16 Showcase', onClick: () => document.getElementById('btnGridAll').click() },
+        { label: 'Magic Straws (8)', onClick: () => document.getElementById('btnGridMS').click() },
+        { label: 'Smart Sticks (8)', onClick: () => document.getElementById('btnGridSS').click() },
+        { label: '7 Kit Components', onClick: () => document.getElementById('btnGridComp').click() },
+        { label: 'Reset Camera', onClick: () => document.getElementById('btnResetCam').click() },
+        { label: 'Toggle Auto-Rotate', onClick: () => document.getElementById('btnRotate').click() },
+        { label: 'Save Snapshot PNG', onClick: () => document.getElementById('btnSnapshot').click() },
+      ]);
+    }
     window.addEventListener('resize', () => resize3d(false));
     window.addEventListener('orientationchange', () => setTimeout(() => resize3d(true), 200));
     window.addEventListener('keydown', e => {

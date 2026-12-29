@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
-  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228b" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261229" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -170,11 +170,12 @@
     @media (max-width: 768px) {
       .erp-crumb { display: none !important; }
       .erp-brand { gap: 6px; }
-      #activitySel { max-width: 100px; min-width: 0; height: 34px; font-size: 11px; padding: 0 4px; }
-      .erp-drawer-btn.studio-drawer-btn { padding: 0 7px; font-size: 11px; }
+      #activitySel { max-width: 118px; min-width: 0; height: 34px; font-size: 11px; padding: 0 6px; }
+      .erp-drawer-btn.studio-drawer-btn { padding: 0 8px; font-size: 11px; height: 34px; }
+      .erp-ribbon { padding: 5px 8px; justify-content: flex-start; }
       .stage { padding: 6px; }
       #boardSvg { max-height: 100%; }
-      .vp-hud { bottom: max(8px, env(safe-area-inset-bottom)); left: 8px; }
+      .vp-hud { bottom: max(8px, env(safe-area-inset-bottom)); left: 8px; right: 8px; justify-content: center; }
       .vp-hud .vp-read { min-width: 56px; font-size: 10px; }
     }
   </style>
@@ -205,12 +206,15 @@
         <option value="">Load Activity (01–50)...</option>
       </select>
       <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="right" aria-label="Open controls">Controls</button>
-      <button class="erp-btn erp-hide-sm" data-engage-install style="display:none;" title="Install as an app">Install</button>
-      <button class="erp-btn erp-icon-btn erp-hide-sm" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
+      <button class="erp-btn app-hide-tablet" data-engage-install style="display:none;" title="Install as an app">Install</button>
+      <button class="erp-btn erp-icon-btn app-hide-tablet" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2M14 19v2"/></svg>
       </button>
-      <button id="btnThemeSb" class="erp-btn">Dark</button>
-      <button id="btnView3D" class="erp-btn primary erp-hide-sm">View in 3D →</button>
+      <button id="btnThemeSb" class="erp-btn app-hide-tablet">Dark</button>
+      <button id="btnView3D" class="erp-btn primary app-hide-tablet">View in 3D →</button>
+      <button type="button" class="app-more-btn" data-engage-more aria-label="More options">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
     </div>
   </header>
 
@@ -220,22 +224,22 @@
       <div class="erp-ribbon-group">
         <span class="erp-ribbon-lbl">Power</span>
         <button id="btnToggleOtg" title="Separate or connect the white OTG socket and black USB-A plug">🔌 Unplug OTG</button>
-        <button id="btnMovePos" title="Drag the + ring directly OR click here then pick a pad">Snap +</button>
-        <button id="btnMoveNeg" title="Click any free module ring or pad to attach USB − (black ring)">Snap −</button>
-        <button id="btnSwapPow" title="Swap Power Polarity (+ ↔ −)">Swap +/−</button>
+        <button id="btnMovePos" class="app-hide-tablet" title="Drag the + ring directly OR click here then pick a pad">Snap +</button>
+        <button id="btnMoveNeg" class="app-hide-tablet" title="Click any free module ring or pad to attach USB − (black ring)">Snap −</button>
+        <button id="btnSwapPow" class="app-hide-tablet" title="Swap Power Polarity (+ ↔ −)">Swap +/−</button>
       </div>
       <div class="erp-ribbon-group">
         <span class="erp-ribbon-lbl">Edit</span>
-        <button id="btnWire" title="Optional manual Jumper Wire (only when needed)">Wire Tool</button>
+        <button id="btnWire" class="app-hide-tablet" title="Optional manual Jumper Wire (only when needed)">Wire Tool</button>
         <button id="btnRotate" title="Rotate selected 90°">↻ Rotate</button>
-        <button id="btnFlip" title="Flip +/− polarity">⇄ Flip +/−</button>
-        <button id="btnDel" title="Delete selected">Delete</button>
+        <button id="btnFlip" class="app-hide-tablet" title="Flip +/− polarity">⇄ Flip +/−</button>
+        <button id="btnDel" class="app-hide-tablet" title="Delete selected">Delete</button>
         <button id="btnUndo" title="Undo (Ctrl+Z)">Undo</button>
-        <button id="btnRedo" title="Redo (Ctrl+Y)">Redo</button>
-        <button id="btnClear" class="danger">Clear</button>
+        <button id="btnRedo" class="app-hide-tablet" title="Redo (Ctrl+Y)">Redo</button>
+        <button id="btnClear" class="danger app-hide-tablet">Clear</button>
       </div>
     </div>
-    <div class="erp-ribbon-group" style="margin-left:auto;">
+    <div class="erp-ribbon-group app-hide-tablet" style="margin-left:auto;">
       <span class="erp-ribbon-lbl">File</span>
       <button id="btnSaveJson">Save JSON</button>
       <button id="btnLoadJson">Open JSON</button>
@@ -484,7 +488,11 @@
           dragCompId = el.dataset.id;
           pal.querySelectorAll('.pal-item').forEach(x => x.classList.remove('selected'));
           el.classList.add('selected');
-          document.getElementById('tipPill').textContent = `Selected ${META_BY_ID[dragCompId].label} — drag or click any pad on the 9×7 board to place`;
+          document.getElementById('tipPill').textContent = `Selected ${META_BY_ID[dragCompId].label} — drag or tap any pad on the 9×7 board to place`;
+          if (window.innerWidth <= 1024 && window.EngageApp) {
+            window.EngageApp.closeDrawers();
+            window.EngageApp.showToast(`Tap any yellow pad to place ${META_BY_ID[dragCompId].short}`);
+          }
         });
       });
 
@@ -1714,6 +1722,17 @@
     };
     applySbTheme((() => { try { return localStorage.getItem('engage_theme') === 'dark'; } catch (e) { return false; } })());
     document.getElementById('btnThemeSb').onclick = () => applySbTheme(!document.body.classList.contains('dark'));
+    // Register mobile/tablet `•••` sheet actions
+    if (window.EngageApp && window.EngageApp.registerActions) {
+      window.EngageApp.registerActions([
+        { label: 'View Circuit in 3D →', onClick: () => document.getElementById('btnView3D').click() },
+        { label: 'Flip +/− Polarity', onClick: () => document.getElementById('btnFlip').click() },
+        { label: 'Swap Power Leads (+ ↔ −)', onClick: () => document.getElementById('btnSwapPow').click() },
+        { label: 'Reset Board View', onClick: () => document.getElementById('vpReset').click() },
+        { label: 'Delete Selected Part', onClick: () => document.getElementById('btnDel').click() },
+        { label: 'Clear Board', onClick: () => document.getElementById('btnClear').click() },
+      ]);
+    }
     const params = new URLSearchParams(location.search);
     if (params.get('capture') === '1') document.body.classList.add('capture');
     const actParam = Number(params.get('activity'));

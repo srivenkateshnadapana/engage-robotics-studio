@@ -737,6 +737,181 @@ body.dark .erp-cad-bg {
   .erp-crumb { display: none; }
 }
 
+/* Extra-narrow phones (<= 440px): maximize header breathing room */
+@media (max-width: 440px) {
+  .erp-crumb { display: none; }
+}
+
+/* ==========================================================================
+   App-Grade Mobile / Tablet / iPad Navigation Shell (v2)
+   Bottom Tab Bar (<=640px), Clean Overflow Menu (<=1024px), Grabber Sheets
+   ========================================================================== */
+:root {
+  --app-tab-h: 58px;
+}
+
+.app-bottom-nav {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  height: calc(var(--app-tab-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--erp-surface);
+  border-top: 1px solid var(--erp-border);
+  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+  grid-template-columns: repeat(4, 1fr);
+}
+.app-bottom-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-decoration: none;
+  color: var(--erp-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  min-height: 48px;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-bottom-nav a svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.9;
+}
+.app-bottom-nav a.is-active {
+  color: var(--erp-blue);
+}
+.app-bottom-nav a.is-active svg {
+  stroke-width: 2.3;
+}
+
+/* Overflow `•••` Button & Clean Action Sheet / Popover */
+.app-more-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--erp-radius);
+  border: 1px solid var(--erp-border-strong);
+  background: var(--erp-surface);
+  color: var(--erp-text-2);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.app-more-btn:hover {
+  border-color: var(--erp-blue);
+  color: var(--erp-blue);
+  background: var(--erp-blue-soft);
+}
+.app-more-btn svg { width: 18px; height: 18px; }
+
+.app-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.38);
+  z-index: 94;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+.app-sheet {
+  width: 100%;
+  max-width: 480px;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border-strong);
+  border-radius: 16px 16px 0 0;
+  padding: 8px 14px max(18px, env(safe-area-inset-bottom));
+  box-shadow: var(--erp-shadow-md);
+  max-height: 80dvh;
+  overflow-y: auto;
+}
+.app-sheet-grabber {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--erp-border-strong);
+  margin: 0 auto 10px;
+}
+.app-sheet-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--erp-text);
+  padding: 0 2px 10px;
+  border-bottom: 1px solid var(--erp-border);
+  margin-bottom: 6px;
+}
+.app-sheet-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 10px;
+  min-height: 46px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--erp-text);
+  font-family: var(--erp-font);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+}
+.app-sheet-item:hover,
+.app-sheet-item:active {
+  background: var(--erp-blue-soft);
+  color: var(--erp-blue);
+}
+.app-sheet-item svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--erp-muted); }
+.app-sheet-item:hover svg { color: var(--erp-blue); }
+.app-sheet-sep { height: 1px; background: var(--erp-border); margin: 6px 0; }
+
+/* Show clean `•••` menu on Tablet & Mobile (<=1024px) */
+@media (max-width: 1024px) {
+  .app-more-btn { display: inline-flex; }
+  .app-hide-tablet { display: none !important; }
+  .app-sheet-backdrop { align-items: center; padding: 16px; }
+  .app-sheet { border-radius: 12px; max-width: 360px; }
+}
+
+/* Mobile Phone App Shell (<=640px) */
+@media (max-width: 640px) {
+  .app-bottom-nav { display: grid; }
+  .app-sheet-backdrop { align-items: flex-end; padding: 0; }
+  .app-sheet { border-radius: 16px 16px 0 0; max-width: 100%; }
+  body.has-bottom-nav .app-main-scroll {
+    padding-bottom: calc(var(--app-tab-h) + env(safe-area-inset-bottom) + 22px) !important;
+  }
+  body.has-bottom-nav .erp-update-toast {
+    bottom: calc(var(--app-tab-h) + env(safe-area-inset-bottom) + 10px);
+  }
+}
+
+/* Floating Canvas Pill Dock (used in Sandbox & 3D Viewers on phone/tablet) */
+.canvas-fab-bar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border-strong);
+  border-radius: 10px;
+  box-shadow: var(--erp-shadow-sm);
+}
+@media (max-width: 1024px) {
+  .canvas-fab-bar { display: inline-flex; }
+}
+
 /* Capture mode always wins over responsive rules */
 body.capture .erp-drawer-btn,
 body.capture .erp-backdrop,

@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#0B70B8" />
+  <title>ENGAGE — Internal Admin &amp; Publishing ERP (Local Only)</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228b" />
+  <style>
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    .erp-shell {
+      display: grid;
+      grid-template-rows: var(--erp-header-h) 1fr;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .erp-body {
+      display: grid;
+      grid-template-columns: 236px 1fr;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Persistent Left ERP Navigation Rail */
+    .erp-rail {
+      background: var(--erp-surface);
+      border-right: 1px solid var(--erp-border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px;
+      overflow-y: auto;
+      gap: 4px;
+    }
+    .rail-sec {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--erp-subtle);
+      padding: 10px 10px 4px;
+    }
+    .rail-sec:first-child { padding-top: 2px; }
+    .tab-btn,
+    .rail-link {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: var(--erp-radius);
+      border: 1px solid transparent;
+      border-left: 3px solid transparent;
+      background: transparent;
+      color: var(--erp-text-2);
+      font-family: var(--erp-font);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .tab-btn:hover,
+    .rail-link:hover {
+      background: var(--erp-surface-2);
+      color: var(--erp-text);
+    }
+    .tab-btn.active {
+      background: var(--erp-blue-soft);
+      color: var(--erp-blue);
+      border-left-color: var(--erp-blue);
+      font-weight: 600;
+    }
+    .rail-ic {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+    .rail-count {
+      margin-left: auto;
+      font-size: 10.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--erp-muted);
+      background: var(--erp-surface-3);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .tab-btn.active .rail-count {
+      background: rgba(11, 112, 184, 0.14);
+      color: var(--erp-blue);
+    }
+    .rail-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--erp-border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .sys-card {
+      background: var(--erp-surface-2);
+      border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius);
+      padding: 9px 10px;
+      font-size: 11px;
+      color: var(--erp-muted);
+      line-height: 1.45;
+    }
+    .sys-card strong { color: var(--erp-text); font-weight: 600; display: block; margin-bottom: 2px; }
+    .sys-row { display: flex; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
+
+    /* Main Workspace Canvas */
+    .erp-main {
+      overflow-y: auto;
+      padding: 20px 24px 36px;
+      background: var(--erp-canvas);
+      position: relative;
+    }
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .page-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--erp-text);
+    }
+    .page-head p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--erp-muted);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* KPI Strip (Enterprise flat bordered with top rule) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+    .kpi-card {
+      background: var(--erp-surface);
+      border: 1px solid var(--erp-border);
+      border-top: 3px solid var(--erp-blue);
+      border-radius: var(--erp-radius-lg);
+      padding: 13px 15px;
+    }
+    .kpi-card.k-ok { border-top-color: var(--erp-green); }
+    .kpi-card.k-warn { border-top-color: var(--erp-orange); }
+    .kpi-card.k-neutral { border-top-color: var(--erp-charcoal); }
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--erp-muted);
+    }
+    .kpi-value-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--erp-text);
+      line-height: 1.1;
+    }
+    .kpi-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .kpi-pill.ok { background: var(--erp-green-soft); color: var(--erp-green); border: 1px solid var(--erp-green-border); }
+    .kpi-pill.warn { background: var(--erp-orange-soft); color: var(--erp-orange-text); border: 1px solid var(--erp-orange-border); }
+    .kpi-sub { font-size: 12px; color: var(--erp-subtle); margin-top: 5px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--erp-surface);
+      border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius-lg);
+      overflow: hidden;
+    }
+    .card-hd {
+      padding: 11px 16px;
+      background: var(--erp-surface-2);
+      border-bottom: 1px solid var(--erp-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card-hd h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--erp-text); }
+    .card-hd .sub { font-size: 11.5px; color: var(--erp-muted); }
+    .card-body { padding: 15px 16px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 1080px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .wb-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 13px 14px;
+      border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius);
+      background: var(--erp-surface);
+      text-decoration: none;
+      color: var(--erp-text);
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .wb-tile:hover { border-color: var(--erp-blue); background: var(--erp-blue-soft); }
+    .wb-tile-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .wb-tile strong { font-size: 13px; font-weight: 600; color: var(--erp-text); }
+    .wb-tile span.desc { font-size: 11.5px; color: var(--erp-muted); line-height: 1.4; }
+
+    /* Readiness Stacked Bar */
+    .meter-bar {
+      display: flex;
+      height: 10px;
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--erp-surface-3);
+      border: 1px solid var(--erp-border);
+      margin: 10px 0 12px;
+    }
+    .meter-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--erp-text-2); }
+    .meter-legend span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+    .leg-sq { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+    /* Dense Enterprise Tables */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--erp-border);
+      background: var(--erp-surface-2);
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .table-wrap { overflow-x: auto; max-height: calc(100vh - 250px); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--erp-surface-2);
+      color: var(--erp-muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--erp-border-strong);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--erp-border);
+      vertical-align: middle;
+      color: var(--erp-text-2);
+    }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:hover td { background: var(--erp-blue-soft); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .b-ok { background: var(--erp-green-soft); color: var(--erp-green); border-color: var(--erp-green-border); }
+    .b-warn { background: var(--erp-orange-soft); color: var(--erp-orange-text); border-color: var(--erp-orange-border); }
+    .b-info { background: var(--erp-blue-soft); color: var(--erp-blue); border-color: var(--erp-blue-border); }
+    .b-danger { background: var(--erp-danger-soft); color: var(--erp-danger); border-color: var(--erp-danger-border); }
+    .b-accent { background: var(--erp-blue-soft); color: var(--erp-blue); border-color: var(--erp-blue-border); }
+
+    code {
+      font-family: var(--erp-mono);
+      background: var(--erp-surface-3);
+      color: var(--erp-text);
+      border: 1px solid var(--erp-border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .muted { color: var(--erp-muted); font-size: 12px; }
+    .tiny-id { font-family: var(--erp-mono); font-size: 10.5px; color: var(--erp-subtle); margin-top: 1px; }
+
+    /* Sticky Matrix */
+    .matrix-table th, .matrix-table td { text-align: center; padding: 7px 6px; }
+    .matrix-table th:first-child, .matrix-table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: var(--erp-surface);
+      text-align: left;
+      min-width: 240px;
+      border-right: 1px solid var(--erp-border);
+    }
+    .matrix-table thead th:first-child { z-index: 4; background: var(--erp-surface-2); }
+    .matrix-table tbody tr:hover td:first-child { background: var(--erp-blue-soft); }
+    .chk { width: 15px; height: 15px; accent-color: var(--erp-blue); cursor: pointer; }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+      padding: 14px;
+    }
+    .prod-card {
+      background: var(--erp-surface);
+      border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prod-card:hover { border-color: var(--erp-border-strong); }
+    .prog-track {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--erp-surface-3);
+      border: 1px solid var(--erp-border);
+      overflow: hidden;
+    }
+    .prog-fill { height: 100%; background: var(--erp-blue); }
+    .prog-fill.full { background: var(--erp-green); }
+
+    .console-box {
+      font-family: var(--erp-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      background: var(--erp-surface-2);
+      color: var(--erp-text-2);
+      border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius);
+      padding: 10px 12px;
+      white-space: pre-wrap;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .banner {
+      background: var(--erp-orange-soft);
+      border: 1px solid var(--erp-orange-border);
+      color: var(--erp-orange-text);
+      padding: 10px 14px;
+      border-radius: var(--erp-radius);
+      margin-bottom: 14px;
+      font-size: 12.5px;
+    }
+    .workflow-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 9px; font-size: 12.3px; color: var(--erp-text-2); }
+    .footer-note { margin-top: 20px; font-size: 11px; color: var(--erp-subtle); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--erp-border); padding-top: 10px; }
+
+    /* Segmented View Toggle */
+    .seg-toggle {
+      display: inline-flex;
+      background: var(--erp-surface-3);
+      border: 1px solid var(--erp-border);
+      border-radius: var(--erp-radius);
+      padding: 2px;
+    }
+    .seg-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--erp-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .seg-toggle button.active {
+      background: var(--erp-surface);
+      color: var(--erp-blue);
+      box-shadow: var(--erp-shadow-sm);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 4px;
+      border: 1px solid var(--erp-border);
+      background: var(--erp-surface-2);
+      color: var(--erp-muted);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .live-pill.is-live {
+      background: var(--erp-green-soft);
+      border-color: var(--erp-green-border);
+      color: var(--erp-green);
+    }
+    .global-search {
+      width: 210px;
+      height: 28px;
+    }
+    @media (max-width: 1360px) {
+      .global-search { width: 145px; }
+      .erp-crumb > span { display: none; }
+      .erp-module-nav a { padding: 4px 8px; font-size: 11.5px; }
+      .erp-top-right { gap: 6px; }
+    }
+    @media (max-width: 1100px) {
+      .global-search { width: 130px; }
+      .erp-module-nav { display: none; }
+    }
+    @media (max-width: 820px) {
+      .erp-body { grid-template-columns: 1fr; }
+      .erp-rail { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="erp-shell">
+    <!-- Unified 48px Global ERP Header -->
+    <header class="erp-topbar">
+      <div class="erp-brand">
+        <button type="button" class="erp-drawer-btn dash-drawer-btn" data-drawer-toggle="left" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <img src="brand/Logo%20Transparent.png" alt="ENGAGE The Youngage" />
+        <span class="erp-brand-div"></span>
+        <div class="erp-crumb">
+          <span>Local Admin (Not Public)</span>
+          <span class="slash">/</span>
+          <strong id="crumbModule">Operations Overview</strong>
+        </div>
+      </div>
+
+      <nav class="erp-module-nav" aria-label="Studio Modules">
+        <a href="dashboard.html">Viewer App</a>
+        <a href="admin_local.html" class="is-active">Admin ERP</a>
+        <a href="smart_circuit_sandbox.html">Circuit Sandbox</a>
+        <a href="smart_circuit_studio.html">Smart Circuit 3D</a>
+        <a href="studio3d.html">Straws &amp; Sticks 3D</a>
+      </nav>
+
+      <div class="erp-top-right">
+        <input type="text" id="globalQuickSearch" class="erp-input global-search erp-hide-sm" placeholder="Search parts or kits..." />
+        <button class="erp-btn erp-hide-sm" id="btnScanNow">Sync Assets</button>
+        <button class="erp-btn" data-engage-install style="display:none;" title="Install as an app on this device">Install</button>
+        <button class="erp-btn erp-icon-btn" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2M14 19v2"/></svg>
+        </button>
+        <button class="erp-btn" id="btnThemeDash">Dark</button>
+        <div class="live-pill erp-hide-sm" id="modePill"><span class="status-dot"></span>Checking server</div>
+      </div>
+    </header>
+
+    <div class="erp-body">
+      <!-- Fixed Left ERP Navigation Rail -->
+      <aside class="erp-rail" aria-label="Sidebar Navigation">
+        <div class="erp-drawer-head">
+          <span>ENGAGE Studio Menu</span>
+          <button type="button" class="erp-btn sm" data-drawer-close aria-label="Close menu">×</button>
+        </div>
+        <div class="erp-drawer-modules">
+          <a href="dashboard.html" class="is-active">Overview</a>
+          <a href="smart_circuit_sandbox.html">Circuit Sandbox</a>
+          <a href="smart_circuit_studio.html">Smart Circuit 3D</a>
+          <a href="studio3d.html">Straws &amp; Sticks 3D</a>
+        </div>
+        <div class="rail-sec">Workspace</div>
+        <button class="tab-btn active" data-tab="overview" data-title="Operations Overview">
+          <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </button>
+        <button class="tab-btn" data-tab="components" data-title="Components & 3D Queue">
+          <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Components
+          <span class="rail-count" id="railCompCount">0</span>
+        </button>
+        <button class="tab-btn" data-tab="products" data-title="Products & Assemblies">
+          <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          Products &amp; Kits
+          <span class="rail-count" id="railProdCount">0</span>
+        </button>
+        <button class="tab-btn" data-tab="curriculum" data-title="Grade 1–10 Curriculum Matrix">
+          <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+          Grade 1–10 Matrix
+        </button>
+        <button class="tab-btn" data-tab="publishing" data-title="Publishing & Providers">
+          <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Publishing
+        </button>
+
+        <div class="rail-sec">Interactive Workbenches</div>
+        <a class="rail-link" href="smart_circuit_sandbox.html">
+          <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="8" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/></svg>
+          Prototyping Sandbox
+        </a>
+        <a class="rail-link" href="smart_circuit_studio.html">
+          <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Smart Circuit 3D
+          <span class="rail-count">50</span>
+        </a>
+        <a class="rail-link" href="studio3d.html">
+          <svg class="rail-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Straws &amp; Sticks 3D
+          <span class="rail-count">16</span>
+        </a>
+
+        <div class="rail-footer">
+          <div class="sys-card">
+            <strong>Environment</strong>
+            <div class="sys-row"><span>Data Root</span><span class="mono" style="color:var(--erp-text);">D:\Robotics</span></div>
+            <div class="sys-row"><span>Runtime</span><span id="sysRuntime">—</span></div>
+            <div class="sys-row"><span>Publisher</span><span id="sysTypst">—</span></div>
+            <div id="dataRootLabel" style="display:none;"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Operational Content Area -->
+      <main class="erp-main">
+        <div id="missingBanner" class="banner" style="display:none;">
+          No <code>catalog_index.js</code> found yet. Run <code>powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\scan-assets.ps1</code>, then refresh this page.
+        </div>
+
+        <!-- OVERVIEW -->
+        <section id="tab-overview" class="panel active">
+          <div class="page-head">
+            <div>
+              <h2>Operations Overview</h2>
+              <p>Live inventory, 3D model readiness, curriculum coverage, and publishing pipelines for ENGAGE Robotics Kits.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="smart_circuit_sandbox.html" class="erp-btn lg">Open Sandbox</a>
+              <button class="erp-btn primary lg" onclick="document.querySelector('[data-tab=publishing]').click()">Build Manuals</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-hd">
+              <h3>Component 3D Readiness Breakdown</h3>
+              <span class="sub tabular" id="readinessSub">—</span>
+            </div>
+            <div class="card-body">
+              <div class="meter-bar" id="readinessBar"></div>
+              <div class="meter-legend" id="readinessLegend"></div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--erp-subtle);margin:4px 0 8px;">Engineering Workbenches</div>
+          <div class="grid-3" style="margin-bottom:14px;">
+            <a class="wb-tile" href="smart_circuit_sandbox.html">
+              <div class="wb-tile-top">
+                <strong>Smart Circuit Prototyping Sandbox</strong>
+                <span class="erp-badge warn">9×7 Board</span>
+              </div>
+              <span class="desc">Direct ring-to-ring magnetic snapping, draggable 9V→OTG→USB leads, LDR light beam, twistable POT, and real Ohm's Law solver.</span>
+              <div style="margin-top:auto;padding-top:6px;border-top:1px solid var(--erp-border);display:flex;justify-content:space-between;font-size:11.5px;">
+                <span class="mono" style="color:var(--erp-subtle);">50 Activities • G1–G10</span>
+                <span style="color:var(--erp-blue);font-weight:600;">Open Sandbox →</span>
+              </div>
+            </a>
+            <a class="wb-tile" href="smart_circuit_studio.html">
+              <div class="wb-tile-top">
+                <strong>Smart Circuit 3D Assembly Studio</strong>
+                <span class="erp-badge info">50 Builds</span>
+              </div>
+              <span class="desc">Three.js 3D assembly &amp; stack inspector for all 21 electronic modules, exact top/under/between seating, and BOM verification.</span>
+              <div style="margin-top:auto;padding-top:6px;border-top:1px solid var(--erp-border);display:flex;justify-content:space-between;font-size:11.5px;">
+                <span class="mono" style="color:var(--erp-subtle);">21 Modules • 50 Builds</span>
+                <span style="color:var(--erp-blue);font-weight:600;">Open 3D Studio →</span>
+              </div>
+            </a>
+            <a class="wb-tile" href="studio3d.html">
+              <div class="wb-tile-top">
+                <strong>Magic Straws &amp; Smart Sticks 3D</strong>
+                <span class="erp-badge ok">Grades 1–3</span>
+              </div>
+              <span class="desc">Step-by-step exploded &amp; flat-lay manual workbench with rigid 6-way crosses, curved straws, and molded C-clip connectors.</span>
+              <div style="margin-top:auto;padding-top:6px;border-top:1px solid var(--erp-border);display:flex;justify-content:space-between;font-size:11.5px;">
+                <span class="mono" style="color:var(--erp-subtle);">8 Straws • 8 Sticks</span>
+                <span style="color:var(--erp-blue);font-weight:600;">Open Straws 3D →</span>
+              </div>
+            </a>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-hd">
+                <h3>Standard Workflow</h3>
+                <span class="sub">Local • No GPU needed</span>
+              </div>
+              <div class="card-body">
+                <ol class="workflow-list" style="gap:6px;">
+                  <li>Drop photos in <code>D:\RoboticsStudio\components\&lt;cat&gt;\&lt;part&gt;\photos\</code> (or CAD in <code>model\</code>).</li>
+                  <li>New part: <code>.\tools\scaffold-part.ps1 -Category &lt;cat&gt; -PartId &lt;id&gt; -Name "..."</code></li>
+                  <li>Click <strong>Sync Assets</strong> to update inventory &amp; BOM readiness.</li>
+                  <li>Map grades in <strong>Matrix</strong> → compile print books in <strong>Publishing</strong>.</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-hd">
+                <h3>Execution Profile</h3>
+                <span class="sub"><code>i5-1145G7</code> • <code>16 GB</code> • <code>Iris Xe</code></span>
+              </div>
+              <div class="table-wrap" style="max-height:none;">
+                <table>
+                  <thead><tr><th>Stage</th><th>Engine</th><th>Mode</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>3D Viewports</strong></td><td>Three.js / WebGL</td><td><span class="badge b-ok">Local</span></td></tr>
+                    <tr><td><strong>Photo → 3D Shells</strong></td><td>Cloud Adapter</td><td><span class="badge b-info">API</span></td></tr>
+                    <tr><td><strong>CAD Parts</strong></td><td>STEP / STL / GLB</td><td><span class="badge b-ok">Local</span></td></tr>
+                    <tr><td><strong>B2B/B2C Books</strong></td><td>Typst + Python (5 formats)</td><td><span class="badge b-ok">Local</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- COMPONENTS -->
+        <section id="tab-components" class="panel">
+          <div class="page-head">
+            <div>
+              <h2>Components &amp; 3D Queue</h2>
+              <p>Master bill of components across all robotics kits, photo inventory, and 3D model conversion status.</p>
+            </div>
+            <span class="erp-badge neutral tabular" id="compCountLabel">0 shown</span>
+          </div>
+          <div class="card">
+            <div class="toolbar">
+              <div class="filters">
+                <select id="catFilter" class="erp-select"><option value="all">All Categories</option></select>
+                <select id="statusFilter" class="erp-select">
+                  <option value="all">All Statuses</option>
+                  <option value="model_ready">3D Ready</option>
+                  <option value="procedural_ready">Procedural</option>
+                  <option value="ready_for_photo3d">Queued for Photo→3D</option>
+                  <option value="needs_cad">Awaiting CAD</option>
+                  <option value="needs_more_photos">Needs More Photos</option>
+                  <option value="needs_assets">Needs Assets</option>
+                </select>
+                <input type="text" id="compSearch" class="erp-input" style="width:230px;" placeholder="Filter by component name or ID..." />
+              </div>
+              <button class="erp-btn sm" id="btnResetCompFilters">Reset Filters</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Component</th>
+                    <th>Category</th>
+                    <th>3D Source</th>
+                    <th class="num">Photos</th>
+                    <th class="num">Models</th>
+                    <th class="num">Snap Ports</th>
+                    <th>Safety</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="componentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PRODUCTS -->
+        <section id="tab-products" class="panel">
+          <div class="page-head">
+            <div>
+              <h2>Products &amp; Assemblies</h2>
+              <p>All classroom kits and experiments with live BOM 3D readiness, grade mapping, and render inventory.</p>
+            </div>
+            <span class="erp-badge neutral tabular" id="prodCountLabel">0 shown</span>
+          </div>
+          <div class="card">
+            <div class="toolbar">
+              <div class="filters">
+                <select id="prodCatFilter" class="erp-select"><option value="all">All Categories</option></select>
+                <input type="text" id="prodSearch" class="erp-input" style="width:230px;" placeholder="Search product or experiment..." />
+              </div>
+              <div class="seg-toggle" role="group" aria-label="View Mode">
+                <button id="prodViewCards" class="active">Cards</button>
+                <button id="prodViewTable">Table</button>
+              </div>
+            </div>
+            <div id="productsGrid" class="products-grid"></div>
+            <div id="productsTableWrap" class="table-wrap" style="display:none;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product / Activity</th>
+                    <th>Category</th>
+                    <th>Difficulty</th>
+                    <th class="num">Time</th>
+                    <th>Grades</th>
+                    <th class="num">Steps</th>
+                    <th class="num">Renders</th>
+                    <th>BOM Ready</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- CURRICULUM -->
+        <section id="tab-curriculum" class="panel">
+          <div class="page-head">
+            <div>
+              <h2>Grade 1–10 Activity Manual Matrix</h2>
+              <p>Assign component categories and experiments to each grade manual, then save directly to <code>D:\RoboticsStudio\curriculum\</code>.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="erp-btn" id="downloadCurriculumBtn">Download JSON</button>
+              <button class="erp-btn primary" id="saveCurriculumBtn">Save to D:\RoboticsStudio</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table class="matrix-table" id="matrixTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PUBLISHING -->
+        <section id="tab-publishing" class="panel">
+          <div class="page-head">
+            <div>
+              <h2>Publishing &amp; Providers</h2>
+              <p>Compile print-ready and digital manuals across all 5 publishing targets and manage pluggable backend engines.</p>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card">
+              <div class="card-hd">
+                <h3>One-Click Manual Compiler</h3>
+                <span class="erp-badge ok">Local Pipeline</span>
+              </div>
+              <div class="card-body">
+                <p class="muted" style="margin:0 0 10px;">Outputs to <code>D:\RoboticsStudio\exports\grade_books\Grade_01..10\</code> (Digital PDF, Print PDF/A-2b bleed, EPUB 3, HTML5, DOCX + B2B CSV &amp; B2C summary).</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                  <button class="erp-btn primary" id="btnBuildCombined">Build Combined Grade 1–10 Books</button>
+                  <button class="erp-btn" id="btnBuildSC">Smart Circuit Only</button>
+                  <button class="erp-btn" id="btnBuildSS">Straws &amp; Sticks Only</button>
+                </div>
+                <div id="buildStatusBox" class="console-box">Idle — click a button above when running via Launch_ETY_Studio.bat.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-hd">
+                <h3>Pluggable Providers</h3>
+                <span class="sub"><code>config.json</code></span>
+              </div>
+              <div class="card-body">
+                <div id="providersList"></div>
+                <p class="muted" style="margin:12px 0 0;font-size:11.5px;">When adding a local RTX workstation, change <code>active</code> from <code>"cloud_api"</code> to <code>"local"</code> in <code>config.json</code> — assets and manuals stay untouched.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h3>Publishing Targets (Single Source → All Formats)</h3>
+              <span class="sub">5 output formats</span>
+            </div>
+            <div id="publishingList" class="table-wrap" style="max-height:none;"></div>
+          </div>
+        </section>
+
+        <div class="footer-note">
+          <span>ENGAGE — THE YOUNGAGE • Robotics Manual Studio ERP <span id="appVersionBadge" class="ver-badge"></span></span>
+          <span id="footerNote" class="tabular"></span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/engage_version.js"></script>
+  <script src="assets/engage_app.js"></script>
+  <script src="catalog_index.js"></script>
+  <script>
+    const catalog = window.ROBOTICS_CATALOG;
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
+      const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      if (activeBtn) document.getElementById('crumbModule').textContent = activeBtn.dataset.title || activeBtn.textContent.trim();
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    const STATUS_META = {
+      model_ready:       { label: '3D Ready', cls: 'b-ok' },
+      procedural_ready:  { label: 'Procedural Ready', cls: 'b-accent' },
+      ready_for_photo3d: { label: 'Queued: Photo→3D', cls: 'b-info' },
+      needs_cad:         { label: 'Awaiting CAD', cls: 'b-warn' },
+      needs_more_photos: { label: 'Needs More Photos', cls: 'b-warn' },
+      needs_assets:      { label: 'Needs Assets', cls: 'b-danger' }
+    };
+
+    const TARGET_META = {
+      pdf_digital:      { name: 'Digital Interactive PDF', spec: '150 DPI • RGB • Hyperlinked TOC & bookmarks' },
+      pdf_print_book:   { name: 'Book Publishing / Print PDF', spec: '300 DPI • PDF/A-2b • 3mm bleed (216×303 mm)' },
+      epub3:            { name: 'E-Reader / E-Book (EPUB 3)', spec: 'Reflowable & fixed-layout (Kindle / Apple / Kobo)' },
+      html_interactive: { name: 'Interactive 3D Web Manual', spec: 'HTML5 + rotatable Three.js step viewer + QR links' },
+      docx:             { name: 'Editable Document (DOCX)', spec: 'School handouts & teacher guide customization' }
+    };
+
+    if (!catalog) {
+      document.getElementById('missingBanner').style.display = 'block';
+    } else {
+      initDashboard(catalog);
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/â€”/g, '—')
+        .replace(/â€“/g, '–')
+        .replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function initDashboard(data) {
+      const s = data.summary || {};
+      const comps = data.components || [];
+      const prods = data.products || [];
+      document.getElementById('railCompCount').textContent = s.component_count ?? comps.length;
+      document.getElementById('railProdCount').textContent = s.product_count ?? prods.length;
+      document.getElementById('dataRootLabel').textContent = `Data Root: ${s.data_root || 'D:\\RoboticsStudio'}`;
+      document.getElementById('footerNote').textContent = `Last scanned: ${s.generated_at || 'unknown'} • Synced from D:\\RoboticsStudio`;
+
+      // KPIs (with Stitch inline status chips!)
+      const readyRatio = (s.component_count ?? 0) > 0 ? Math.round(((s.model_ready_count ?? 0) / s.component_count) * 100) + '%' : '';
+      const awaiting = (s.needs_cad_count ?? 0) + (s.needs_photos_count ?? 0);
+      const kpis = [
+        { label: 'Total Components', val: s.component_count ?? 0, sub: `${s.category_count ?? 0} categories`, cls: '' },
+        { label: '3D Ready / Procedural', val: s.model_ready_count ?? 0, sub: 'Ready for assembly', cls: 'k-ok', pill: readyRatio, pillCls: 'ok' },
+        { label: 'Queued: Photo → 3D', val: s.ready_for_photo3d_count ?? 0, sub: 'Cloud API queue', cls: '' },
+        { label: 'Awaiting CAD / Photos', val: awaiting, sub: `${s.needs_cad_count ?? 0} CAD • ${s.needs_photos_count ?? 0} photos`, cls: 'k-warn', pill: awaiting > 0 ? 'Pending' : 'Clear', pillCls: awaiting > 0 ? 'warn' : 'ok' },
+        { label: 'Products & Kits', val: s.product_count ?? 0, sub: '50 Circuit • 16 Straws • 1 Base', cls: 'k-neutral' }
+      ];
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+        <div class="kpi-card ${k.cls}">
+          <div class="kpi-label">${esc(k.label)}</div>
+          <div class="kpi-value-row">
+            <div class="kpi-value">${esc(k.val)}</div>
+            ${k.pill ? `<span class="kpi-pill ${k.pillCls}">${esc(k.pill)}</span>` : ''}
+          </div>
+          <div class="kpi-sub">${esc(k.sub)}</div>
+        </div>
+      `).join('');
+
+      // Readiness stacked bar
+      const cnt = st => comps.filter(c => c.status === st).length;
+      const tot = Math.max(1, comps.length);
+      const segs = [
+        { label: '3D Ready', n: cnt('model_ready'), col: '#5b9f22' },
+        { label: 'Procedural', n: cnt('procedural_ready'), col: '#0b70b8' },
+        { label: 'Photo→3D Queue', n: cnt('ready_for_photo3d'), col: '#3b82f6' },
+        { label: 'Awaiting CAD', n: cnt('needs_cad'), col: '#f37e20' },
+        { label: 'Needs Photos/Assets', n: cnt('needs_more_photos') + cnt('needs_assets'), col: '#c92a2a' },
+      ];
+      const readyPct = Math.round(((cnt('model_ready') + cnt('procedural_ready')) / tot) * 100);
+      document.getElementById('readinessSub').textContent = `${readyPct}% of component library 3D-ready (${cnt('model_ready') + cnt('procedural_ready')} / ${comps.length})`;
+      document.getElementById('readinessBar').innerHTML = segs.filter(x => x.n > 0)
+        .map(x => `<div style="width:${(x.n / tot) * 100}%;background:${x.col};" title="${x.label}: ${x.n}"></div>`).join('');
+      document.getElementById('readinessLegend').innerHTML = segs
+        .map(x => `<span><i class="leg-sq" style="background:${x.col};"></i>${x.label}: <strong>${x.n}</strong></span>`).join('');
+
+      // Categories
+      const cats = [...new Set(comps.map(c => c.category))].sort();
+      const catSel = document.getElementById('catFilter');
+      cats.forEach(c => {
+        const opt = document.createElement('option'); opt.value = c; opt.textContent = c;
+        catSel.appendChild(opt);
+      });
+
+      const renderComponents = () => {
+        const cf = catSel.value;
+        const sf = document.getElementById('statusFilter').value;
+        const q = document.getElementById('compSearch').value.trim().toLowerCase();
+        const rows = comps.filter(c => {
+          if (cf !== 'all' && c.category !== cf) return false;
+          if (sf !== 'all' && c.status !== sf) return false;
+          if (q && !(c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q))) return false;
+          return true;
+        });
+        document.getElementById('compCountLabel').textContent = `${rows.length} of ${comps.length} shown`;
+        document.getElementById('componentsBody').innerHTML = rows.map(c => {
+          const meta = STATUS_META[c.status] || { label: c.status, cls: 'b-accent' };
+          const rawFlags = c.safety_flags;
+          const flags = Array.isArray(rawFlags)
+            ? rawFlags.filter(f => typeof f === 'string' && f.trim())
+            : (typeof rawFlags === 'string' && rawFlags.trim() ? [rawFlags] : []);
+          const safety = flags.length
+            ? flags.map(f => `<span class="badge b-warn">${esc(f.replace(/_/g,' '))}</span>`).join(' ')
+            : '<span class="muted">—</span>';
+          return `
+            <tr>
+              <td><strong>${esc(c.name)}</strong><div class="tiny-id">${esc(c.id)}</div></td>
+              <td><code>${esc(c.category)}</code></td>
+              <td>${esc(c.preferred_3d_source)}</td>
+              <td class="num">${c.photo_count}</td>
+              <td class="num">${c.model_count}</td>
+              <td class="num">${c.snap_port_count}</td>
+              <td>${safety}</td>
+              <td><span class="badge ${meta.cls}">${esc(meta.label)}</span></td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px;">No components match the current filters.</td></tr>';
+      };
+      catSel.addEventListener('change', renderComponents);
+      document.getElementById('statusFilter').addEventListener('change', renderComponents);
+      document.getElementById('compSearch').addEventListener('input', renderComponents);
+      document.getElementById('btnResetCompFilters').addEventListener('click', () => {
+        catSel.value = 'all'; document.getElementById('statusFilter').value = 'all'; document.getElementById('compSearch').value = '';
+        renderComponents();
+      });
+      renderComponents();
+
+      // Products (Cards + Dense Table View)
+      const pCats = [...new Set(prods.map(p => p.category))].sort();
+      const prodCatSel = document.getElementById('prodCatFilter');
+      pCats.forEach(c => {
+        const opt = document.createElement('option'); opt.value = c; opt.textContent = c;
+        prodCatSel.appendChild(opt);
+      });
+      let prodView = 'cards';
+      const renderProducts = () => {
+        const cf = prodCatSel.value;
+        const q = document.getElementById('prodSearch').value.trim().toLowerCase();
+        const rows = prods.filter(p => {
+          if (cf !== 'all' && p.category !== cf) return false;
+          if (q && !(p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))) return false;
+          return true;
+        });
+        document.getElementById('prodCountLabel').textContent = `${rows.length} of ${prods.length} shown`;
+        document.getElementById('productsGrid').style.display = prodView === 'cards' ? 'grid' : 'none';
+        document.getElementById('productsTableWrap').style.display = prodView === 'table' ? 'block' : 'none';
+
+        document.getElementById('productsGrid').innerHTML = rows.map(p => {
+          const pct = p.bom_total > 0 ? Math.round((p.bom_models_ready / p.bom_total) * 100) : 0;
+          const grades = (Array.isArray(p.recommended_grades) ? p.recommended_grades : (p.recommended_grades ? [p.recommended_grades] : [])).join(', ') || '—';
+          return `
+            <div class="prod-card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div style="min-width:0;">
+                  <div style="font-weight:600;font-size:13px;color:var(--erp-text);">${esc(p.name)}</div>
+                  <div class="muted" style="font-size:11px;margin-top:2px;"><code>${esc(p.category)}</code> • ${esc(p.difficulty)} • ${esc(p.estimated_time_minutes)} min</div>
+                </div>
+                <span class="badge ${pct === 100 ? 'b-ok' : 'b-info'}">${pct}%</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--erp-muted);" class="tabular">
+                Grades: <strong style="color:var(--erp-text-2);">${esc(grades)}</strong> • Steps: <strong>${p.step_count}</strong> • Renders: <strong>${p.render_count}</strong>
+              </div>
+              <div class="prog-track"><div class="prog-fill ${pct === 100 ? 'full' : ''}" style="width:${pct}%;"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--erp-subtle);" class="tabular">
+                <span>BOM 3D Ready: ${p.bom_models_ready}/${p.bom_total}</span>
+                <span>${esc(String(p.assembly_status || '').replace(/_/g,' '))}</span>
+              </div>
+              ${Array.isArray(p.bom_missing) && p.bom_missing.length ? `<span class="badge b-danger">Missing: ${esc(p.bom_missing.join(', '))}</span>` : ''}
+            </div>
+          `;
+        }).join('') || '<div class="muted" style="padding:20px;">No products match your filter.</div>';
+
+        document.getElementById('productsTableBody').innerHTML = rows.map(p => {
+          const pct = p.bom_total > 0 ? Math.round((p.bom_models_ready / p.bom_total) * 100) : 0;
+          const grades = (Array.isArray(p.recommended_grades) ? p.recommended_grades : (p.recommended_grades ? [p.recommended_grades] : [])).join(', ') || '—';
+          return `
+            <tr>
+              <td><strong>${esc(p.name)}</strong><div class="tiny-id">${esc(p.id)}</div></td>
+              <td><code>${esc(p.category)}</code></td>
+              <td>${esc(p.difficulty)}</td>
+              <td class="num">${esc(p.estimated_time_minutes)}m</td>
+              <td class="tabular">${esc(grades)}</td>
+              <td class="num">${p.step_count}</td>
+              <td class="num">${p.render_count}</td>
+              <td class="tabular"><span class="badge ${pct === 100 ? 'b-ok' : 'b-warn'}">${p.bom_models_ready}/${p.bom_total} (${pct}%)</span></td>
+              <td class="muted">${esc(String(p.assembly_status || '').replace(/_/g,' '))}</td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px;">No products match your filter.</td></tr>';
+      };
+      prodCatSel.addEventListener('change', renderProducts);
+      document.getElementById('prodSearch').addEventListener('input', renderProducts);
+      document.getElementById('prodViewCards').addEventListener('click', (e) => {
+        prodView = 'cards'; e.target.classList.add('active'); document.getElementById('prodViewTable').classList.remove('active'); renderProducts();
+      });
+      document.getElementById('prodViewTable').addEventListener('click', (e) => {
+        prodView = 'table'; e.target.classList.add('active'); document.getElementById('prodViewCards').classList.remove('active'); renderProducts();
+      });
+      renderProducts();
+
+      // Global Quick Search links straight to Components tab
+      document.getElementById('globalQuickSearch').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const val = e.target.value.trim();
+          switchTab('components');
+          document.getElementById('compSearch').value = val;
+          renderComponents();
+        }
+      });
+
+      // Curriculum Matrix (editable)
+      const curr = JSON.parse(JSON.stringify(data.curriculum || { grades: [] }));
+      const allProdIds = prods.map(p => ({ id: p.id, name: p.name, category: p.category }));
+      const matrixEl = document.getElementById('matrixTable');
+      const renderMatrix = () => {
+        const header = `<thead><tr><th>Category / Experiment</th>${curr.grades.map(g => `<th class="tabular">G${g.grade}<div style="font-weight:500;font-size:9.5px;color:var(--erp-subtle);">${(g.products||[]).length}</div></th>`).join('')}</tr></thead>`;
+        const catRows = cats.map(cat => `
+          <tr>
+            <td><strong>${esc(cat)}</strong><div class="tiny-id">component category</div></td>
+            ${curr.grades.map((g, gi) => `<td><input class="chk" type="checkbox" data-type="cat" data-gi="${gi}" data-val="${esc(cat)}" ${(g.categories || []).includes(cat) ? 'checked' : ''} /></td>`).join('')}
+          </tr>
+        `).join('');
+        const prodRows = allProdIds.map(p => `
+          <tr>
+            <td><strong>${esc(p.name)}</strong><div class="tiny-id">${esc(p.category)}</div></td>
+            ${curr.grades.map((g, gi) => `<td><input class="chk" type="checkbox" data-type="prod" data-gi="${gi}" data-val="${esc(p.id)}" ${(g.products || []).includes(p.id) ? 'checked' : ''} /></td>`).join('')}
+          </tr>
+        `).join('');
+        matrixEl.innerHTML = header + `<tbody>${prodRows}${catRows}</tbody>`;
+        matrixEl.querySelectorAll('.chk').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const gi = Number(chk.dataset.gi);
+            const val = chk.dataset.val;
+            const key = chk.dataset.type === 'prod' ? 'products' : 'categories';
+            curr.grades[gi][key] = curr.grades[gi][key] || [];
+            if (chk.checked && !curr.grades[gi][key].includes(val)) curr.grades[gi][key].push(val);
+            else if (!chk.checked) curr.grades[gi][key] = curr.grades[gi][key].filter(x => x !== val);
+          });
+        });
+      };
+      renderMatrix();
+
+      document.getElementById('saveCurriculumBtn').addEventListener('click', async () => {
+        try {
+          const resp = await fetch('/api/curriculum', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(curr)
+          });
+          const res = await resp.json();
+          if (resp.ok) alert('Saved with automatic backup to ' + res.saved_to);
+          else alert('Save failed: ' + (res.error || resp.status));
+        } catch (err) {
+          alert('Local server not running — start via Launch_ETY_Studio.bat to save directly to D:, or use Download JSON.');
+        }
+      });
+      document.getElementById('downloadCurriculumBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(curr, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'grades_1_to_10.json'; a.click(); URL.revokeObjectURL(a.href);
+      });
+      const applyDashTheme = (dark) => {
+        document.body.classList.toggle('dark', dark);
+        document.documentElement.classList.toggle('dark-root', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        const m = document.querySelector('meta[name="color-scheme"]');
+        if (m) m.setAttribute('content', dark ? 'dark' : 'light');
+        document.getElementById('btnThemeDash').textContent = dark ? 'Light' : 'Dark';
+        try { localStorage.setItem('engage_theme', dark ? 'dark' : 'light'); } catch (e) {}
+      };
+      // Always default to Stitch Light Mode unless user explicitly chose Dark
+      applyDashTheme((() => { try { return localStorage.getItem('engage_theme') === 'dark'; } catch (e) { return false; } })());
+      document.getElementById('btnThemeDash').addEventListener('click', () => {
+        applyDashTheme(!document.body.classList.contains('dark'));
+      });
+      document.getElementById('btnScanNow').addEventListener('click', async () => {
+        const btn = document.getElementById('btnScanNow'); btn.textContent = 'Syncing...';
+        try {
+          const r = await fetch('/api/scan', { method: 'POST' });
+          const j = await r.json();
+          alert(j.ok ? ('Assets synced!\n\n' + j.output) : ('Scan error:\n' + j.output));
+          if (j.ok) location.reload();
+        } catch (e) { alert('Start studio via Launch_ETY_Studio.bat to use live Sync.'); }
+        btn.textContent = 'Sync Assets';
+      });
+      async function triggerManuals(target) {
+        const box = document.getElementById('buildStatusBox');
+        try {
+          const r = await fetch('/api/build-manuals', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({target}) });
+          const j = await r.json();
+          if (!r.ok) { box.textContent = 'Error: ' + (j.error || r.status); return; }
+          box.textContent = 'Building ' + target + ' manuals...';
+          const iv = setInterval(async () => {
+            const sr = await fetch('/api/build-status'); const st = await sr.json();
+            box.textContent = '[' + st.last_status.toUpperCase() + '] ' + (st.last_log || '');
+            if (!st.running) clearInterval(iv);
+          }, 1500);
+        } catch (e) { box.textContent = 'Start studio via Launch_ETY_Studio.bat to build manuals from the UI.'; }
+      }
+      document.getElementById('btnBuildCombined').addEventListener('click', () => triggerManuals('combined_books'));
+      document.getElementById('btnBuildSC').addEventListener('click', () => triggerManuals('smart_circuit'));
+      document.getElementById('btnBuildSS').addEventListener('click', () => triggerManuals('straws_sticks'));
+
+      fetch('/api/health').then(r => r.json()).then(h => {
+        const pill = document.getElementById('modePill');
+        pill.classList.add('is-live');
+        pill.innerHTML = `<span class="status-dot live"></span>Live • Py ${esc(h.python)}`;
+        document.getElementById('sysRuntime').textContent = `Python ${h.python}`;
+        document.getElementById('sysTypst').textContent = String(h.typst || '—').split('(')[0].trim();
+      }).catch(() => {
+        const isWeb = location.protocol === 'https:' || location.hostname.endsWith('github.io');
+        const pill = document.getElementById('modePill');
+        pill.innerHTML = isWeb
+          ? `<span class="status-dot live"></span>Web Edition`
+          : `<span class="status-dot off"></span>Offline View`;
+        document.getElementById('sysRuntime').textContent = isWeb ? 'Static Web' : 'Static';
+        document.getElementById('sysTypst').textContent = 'Local only';
+      });
+
+      const targets = (data.providers && data.providers.publishing && data.providers.publishing.targets) || [];
+      document.getElementById('publishingList').innerHTML = `
+        <table>
+          <thead><tr><th>Format</th><th>Specification</th><th>Engine</th></tr></thead>
+          <tbody>
+            ${targets.map(t => {
+              const m = TARGET_META[t.id] || { name: t.id, spec: '' };
+              return `<tr><td><strong>${esc(m.name)}</strong></td><td class="muted">${esc(m.spec)}</td><td><code>${esc(t.engine)}</code></td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const prov = data.providers || {};
+      const provRows = [
+        { role: 'Photo → 3D Conversion', active: prov.photo_to_3d?.active },
+        { role: 'AI Reasoning & Rewriting', active: prov.ai_reasoning_and_rewriting?.active },
+        { role: '3D Viewer & Step Renderer', active: prov.assembly_viewer_and_renderer?.active },
+        { role: 'Manual Publishing Engine', active: prov.publishing?.active }
+      ];
+      document.getElementById('providersList').innerHTML = provRows.map(r => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--erp-border);font-size:12.5px;">
+          <span style="color:var(--erp-text-2);font-weight:500;">${esc(r.role)}</span>
+          <span class="badge ${r.active && r.active.startsWith('local') ? 'b-ok' : 'b-info'}">${esc(r.active || '—')}</span>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>

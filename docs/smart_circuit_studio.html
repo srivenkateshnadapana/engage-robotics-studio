@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="brand/Icon%20Watermark.png" />
-  <link rel="stylesheet" href="assets/engage_erp.css?v=20261228b" />
+  <link rel="stylesheet" href="assets/engage_erp.css?v=20261229" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -180,13 +180,16 @@
     </nav>
 
     <div class="erp-top-right">
-      <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="right" aria-label="Open inspector">Info</button>
-      <button class="erp-btn erp-hide-sm" data-engage-install style="display:none;" title="Install as an app">Install</button>
-      <button class="erp-btn erp-icon-btn" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
+      <button type="button" class="erp-drawer-btn studio-drawer-btn" data-drawer-toggle="right" aria-label="Open steps and info">Steps</button>
+      <button class="erp-btn app-hide-tablet" data-engage-install style="display:none;" title="Install as an app">Install</button>
+      <button class="erp-btn erp-icon-btn app-hide-tablet" data-engage-share title="Share / QR Code" aria-label="Share or QR code">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2M14 19v2"/></svg>
       </button>
-      <button id="btnThemeSc3d" class="erp-btn">Dark</button>
-      <a href="smart_circuit_sandbox.html" class="erp-btn primary erp-hide-sm">Open Sandbox</a>
+      <button id="btnThemeSc3d" class="erp-btn app-hide-tablet">Dark</button>
+      <a href="smart_circuit_sandbox.html" class="erp-btn primary app-hide-tablet">Open Sandbox</a>
+      <button type="button" class="app-more-btn" data-engage-more aria-label="More options">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
     </div>
   </header>
 
@@ -195,25 +198,25 @@
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
       <div class="erp-ribbon-group">
         <span class="erp-ribbon-lbl">View</span>
-        <button id="btnGrid" class="primary">All 21</button>
-        <button id="btnTop">Top</button>
-        <button id="btnIso">Iso</button>
+        <button id="btnGrid" class="primary app-hide-tablet">All 21</button>
+        <button id="btnTop" class="app-hide-tablet">Top</button>
+        <button id="btnIso" class="app-hide-tablet">Iso</button>
         <button id="btnFit" title="Fit Entire Model">Fit</button>
-        <button id="btnZoomIn" title="Zoom In">＋</button>
-        <button id="btnZoomOut" title="Zoom Out">－</button>
-        <button id="btnRotL" title="Rotate View Left 20°">↶</button>
-        <button id="btnRotR" title="Rotate View Right 20°">↷</button>
-        <button id="btnRotate">Auto-Rotate</button>
+        <button id="btnZoomIn" class="app-hide-tablet" title="Zoom In">＋</button>
+        <button id="btnZoomOut" class="app-hide-tablet" title="Zoom Out">－</button>
+        <button id="btnRotL" class="app-hide-tablet" title="Rotate View Left 20°">↶</button>
+        <button id="btnRotR" class="app-hide-tablet" title="Rotate View Right 20°">↷</button>
+        <button id="btnRotate" class="app-hide-tablet">Auto-Rotate</button>
       </div>
       <div class="erp-ribbon-group">
         <span class="erp-ribbon-lbl">Inspect</span>
-        <button id="btnFocusPow" title="Close-up of 9V Battery, OTG &amp; USB Power Leads">Power Chain</button>
-        <button id="btnFocusStack" title="Low side close-up of magnetic ring stacking">Inspect Stack</button>
+        <button id="btnFocusPow" class="app-hide-tablet" title="Close-up of 9V Battery, OTG &amp; USB Power Leads">Power Chain</button>
+        <button id="btnFocusStack" class="app-hide-tablet" title="Low side close-up of magnetic ring stacking">Inspect Stack</button>
         <button id="btnToggleOtg3d" title="Separate or plug the white OTG socket into black USB-A">🔌 Unplug OTG</button>
         <button id="btnLightMode" style="display:none;" title="Switch LDR light source: Dark / Natural Sunlight / Man-Made Torch">🌑 LDR: Dark</button>
       </div>
     </div>
-    <div class="erp-ribbon-group" style="margin-left:auto;">
+    <div class="erp-ribbon-group app-hide-tablet" style="margin-left:auto;">
       <span class="erp-ribbon-lbl">Export</span>
       <button id="btnSnap">Save PNG</button>
     </div>
@@ -436,7 +439,7 @@
         const stObj = (scCurrentMeta.steps || []).find(x => x.step === scActiveStep);
         if (stObj) document.getElementById('hud').textContent = `Step ${stObj.step}/${scMaxStep}: ${stObj.title.slice(0, 78)}${stObj.title.length > 78 ? '…' : ''}`;
       } else if (scCurrentMeta) {
-        document.getElementById('hud').textContent = `#${String(scCurrentMeta.num).padStart(2,'0')} ${scCurrentMeta.name} • Direct Magnetic Ring Snap`;
+        document.getElementById('hud').textContent = `#${String(scCurrentMeta.num).padStart(2,'0')} ${scCurrentMeta.name}`;
       }
       if (fit) fitCam(rootGroup, scLayoutMode === 'circle' ? 'top' : lastViewMode);
     }
@@ -755,7 +758,7 @@
     async function showAssembly(name, layout, angle = 'iso', meta = null) {
       lastSingleItem = true;
       clearRoot();
-      document.getElementById('hud').textContent = `${name} • Direct Magnetic Ring Snap`;
+      document.getElementById('hud').textContent = `${name}`;
       document.getElementById('btnGrid').classList.remove('primary');
       document.querySelectorAll('.item-btn').forEach(b => {
         b.classList.toggle('selected', meta ? b.dataset.act === String(meta.num) : false);
@@ -1028,12 +1031,12 @@
         rootGroup.add(cell);
       }));
       document.getElementById('infoPanelBody').innerHTML = `
-        <div class="sec-title">Smart Circuit Kit Summary</div>
+        <div class="sec-title">Smart Circuit Kit</div>
         <div class="meta-box">
-          <strong>21 Textured 3D GLBs + 50 Assembled Activities</strong><br/><br/>
-          • Every module has its restored crisp <strong>circuit line diagram</strong> UV-baked onto its top plate.<br/>
-          • All round metallic rings are modeled as <strong>MAGNETS</strong>.<br/>
-          • Switch to <strong>Activities (50)</strong> on the left to inspect any assembled circuit on the 9×7 yellow base plate.
+          <strong>21 Magnetic Modules &amp; 50 Guided Activities</strong><br/><br/>
+          • Every module displays its crisp <strong>circuit symbol</strong> on top.<br/>
+          • Round metallic rings are <strong>magnets</strong> that snap directly together.<br/>
+          • Open <strong>Activities (50)</strong> to explore any build step-by-step in 3D.
         </div>
       `;
       fitCam(rootGroup, angle);
@@ -1075,10 +1078,6 @@
         <div class="sec-title">2D Circuit Line Diagram Symbol</div>
         <div class="sym-card"><img src="${it.symbol_web}" alt="${it.name} symbol"/></div>
         <div class="meta-box">${it.notes}</div>
-        <div class="meta-box" style="font-size:0.72rem;word-break:break-word;">
-          <strong>GLB File:</strong><br/><code>${it.glb}</code><br/>
-          <strong>Size:</strong> ${(it.glb_bytes/1024).toFixed(1)} KB
-        </div>
       `;
       fitCam(rootGroup, angle);
       // Wire clickable Step Cards -> jumps straight to that exact 3D build step!
@@ -1262,6 +1261,17 @@
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       if ((forceFit || flipped) && rootGroup.children.length) fitCam(rootGroup, lastViewMode);
+    }
+    if (window.EngageApp && window.EngageApp.registerActions) {
+      window.EngageApp.registerActions([
+        { label: 'View All 21 Modules', onClick: () => document.getElementById('btnGrid').click() },
+        { label: 'Top View', onClick: () => document.getElementById('btnTop').click() },
+        { label: 'Isometric View', onClick: () => document.getElementById('btnIso').click() },
+        { label: 'Zoom to Power Chain', onClick: () => document.getElementById('btnFocusPow').click() },
+        { label: 'Inspect Ring Stack', onClick: () => document.getElementById('btnFocusStack').click() },
+        { label: 'Toggle Auto-Rotate', onClick: () => document.getElementById('btnRotate').click() },
+        { label: 'Save Snapshot PNG', onClick: () => document.getElementById('btnSnap').click() },
+      ]);
     }
     window.addEventListener('resize', () => resizeCanvas(false));
     window.addEventListener('orientationchange', () => setTimeout(() => resizeCanvas(true), 200));

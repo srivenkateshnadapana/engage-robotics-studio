@@ -553,7 +553,131 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Boot on DOM Ready
+     7. Mobile/Tablet Overflow `•••` Action Sheet (Share, Dark, Install, Custom)
+     ------------------------------------------------------------------------ */
+  let extraActions = [];
+  let sheetEl = null;
+
+  function closeActionSheet() {
+    if (sheetEl) {
+      sheetEl.remove();
+      sheetEl = null;
+    }
+  }
+
+  function registerActions(actions) {
+    if (Array.isArray(actions)) extraActions = actions;
+  }
+
+  function openActionSheet() {
+    closeActionSheet();
+    closeDrawers();
+    const isDark = document.body.classList.contains("dark");
+    const themeBtn = document.querySelector("#btnThemeDash, #btnThemeSb, #btnThemeSc3d, #btnTheme, #btnThemeApp");
+
+    sheetEl = document.createElement("div");
+    sheetEl.className = "app-sheet-backdrop";
+    sheetEl.addEventListener("click", (e) => {
+      if (e.target === sheetEl) closeActionSheet();
+    });
+
+    const customHtml = extraActions.length
+      ? extraActions
+          .map(
+            (a, idx) =>
+              `<button type="button" class="app-sheet-item" data-act-idx="${idx}">${a.icon || ""}${a.label}</button>`
+          )
+          .join("") + `<div class="app-sheet-sep"></div>`
+      : "";
+
+    const canInstall = !isStandalone && (deferredPrompt || isIOS);
+
+    sheetEl.innerHTML = `
+      <div class="app-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+        <div class="app-sheet-grabber"></div>
+        <div class="app-sheet-title">
+          <span>Menu &amp; Options</span>
+          <button type="button" class="erp-btn sm" data-close-sheet aria-label="Close">×</button>
+        </div>
+        ${customHtml}
+        <button type="button" class="app-sheet-item" data-sheet-share>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2M14 19v2"/></svg>
+          Share / QR Code
+        </button>
+        ${
+          themeBtn
+            ? `<button type="button" class="app-sheet-item" data-sheet-theme>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          Switch to ${isDark ? "Light" : "Dark"} Mode
+        </button>`
+            : ""
+        }
+        ${
+          canInstall
+            ? `<button type="button" class="app-sheet-item" data-sheet-install>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          Install App
+        </button>`
+            : ""
+        }
+        <div class="app-sheet-sep"></div>
+        <a class="app-sheet-item" href="dashboard.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          Home
+        </a>
+        <a class="app-sheet-item" href="dashboard.html#activities">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          All Activities (66)
+        </a>
+        <a class="app-sheet-item" href="smart_circuit_sandbox.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="8" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/></svg>
+          Circuit Sandbox
+        </a>
+        <a class="app-sheet-item" href="smart_circuit_studio.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Smart Circuit 3D (50)
+        </a>
+        <a class="app-sheet-item" href="studio3d.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Straws &amp; Sticks 3D (16)
+        </a>
+      </div>
+    `;
+    document.body.appendChild(sheetEl);
+
+    sheetEl.querySelector("[data-close-sheet]")?.addEventListener("click", closeActionSheet);
+    sheetEl.querySelectorAll("[data-act-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.actIdx);
+        closeActionSheet();
+        if (extraActions[idx] && typeof extraActions[idx].onClick === "function") {
+          extraActions[idx].onClick();
+        }
+      });
+    });
+    sheetEl.querySelector("[data-sheet-share]")?.addEventListener("click", () => {
+      closeActionSheet();
+      openShareModal();
+    });
+    sheetEl.querySelector("[data-sheet-theme]")?.addEventListener("click", () => {
+      closeActionSheet();
+      themeBtn?.click();
+    });
+    sheetEl.querySelector("[data-sheet-install]")?.addEventListener("click", async () => {
+      closeActionSheet();
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") deferredPrompt = null;
+        syncInstallButtons();
+      } else if (isIOS) {
+        openIosInstallTip();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     8. Boot on DOM Ready
      ------------------------------------------------------------------------ */
   function boot() {
     const ver = window.ENGAGE_VERSION || "";
@@ -583,9 +707,15 @@
       btn.addEventListener("click", () => openShareModal());
     });
 
+    document.querySelectorAll("[data-engage-more]").forEach((btn) => {
+      btn.addEventListener("click", () => openActionSheet());
+    });
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (modalEl) {
+        if (sheetEl) {
+          closeActionSheet();
+        } else if (modalEl) {
           closeModal();
         } else if (
           document.body.classList.contains("drawer-left-open") ||
@@ -608,6 +738,9 @@
   window.EngageApp = {
     openShareModal,
     closeModal,
+    openActionSheet,
+    closeActionSheet,
+    registerActions,
     toggleDrawer,
     closeDrawers,
     showToast,

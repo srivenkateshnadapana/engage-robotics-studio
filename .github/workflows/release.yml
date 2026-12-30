@@ -68,6 +68,8 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx cap add android || true
+          rm -rf android/app/src/main/res/mipmap-* android/app/src/main/res/values/ic_launcher_background.xml
+          cp -r platform_icons/android/res/* android/app/src/main/res/
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v7
@@ -95,6 +97,8 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx cap add ios || true
+          rm -rf ios/App/App/Assets.xcassets/AppIcon.appiconset/*
+          cp -r platform_icons/ios/* ios/App/App/Assets.xcassets/AppIcon.appiconset/
           npx cap sync ios
       - name: Build unsigned simulator/IPA prep
         run: |

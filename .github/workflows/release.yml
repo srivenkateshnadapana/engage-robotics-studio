@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: "22"
       - uses: dtolnay/rust-toolchain@stable
+      - name: Sync release version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python tools/sync_release_version.py "${{ github.ref_name }}"
       - name: Build web bundle (docs/)
         env:
           NO_VERSION_BUMP: "1"
@@ -60,6 +63,9 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
+      - name: Sync release version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python tools/sync_release_version.py "${{ github.ref_name }}"
       - name: Build web bundle (docs/)
         env:
           NO_VERSION_BUMP: "1"
@@ -68,6 +74,9 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx cap add android || true
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            python tools/sync_release_version.py "${{ github.ref_name }}"
+          fi
           rm -rf android/app/src/main/res/mipmap-* android/app/src/main/res/values/ic_launcher_background.xml
           cp -r platform_icons/android/res/* android/app/src/main/res/
           npx cap sync android
@@ -89,6 +98,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
+      - name: Sync release version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python tools/sync_release_version.py "${{ github.ref_name }}"
       - name: Build web bundle (docs/)
         env:
           NO_VERSION_BUMP: "1"

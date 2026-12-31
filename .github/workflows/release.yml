@@ -1,16 +1,10 @@
-name: Build Cross-Platform Releases (.exe, .msi, .apk, .ipa)
+name: Build Cross-Platform Releases (Windows .exe/.msi + Android .apk)
 
 on:
   push:
     tags:
       - "v*"
   workflow_dispatch:
-    inputs:
-      build_ios:
-        description: "Also build unsigned iOS/iPadOS .ipa (slow macOS queue)"
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: write
@@ -28,7 +22,7 @@ jobs:
         with:
           node-version: "22"
       - uses: dtolnay/rust-toolchain@stable
-      - name: Sync release version from tag
+      - name: Sync release version & build date from tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: python tools/sync_release_version.py "${{ github.ref_name }}"
       - name: Build web bundle (docs/)
@@ -63,95 +57,110 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
-      - name: Sync release version from tag
+      - name: Sync release version & build date from tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: python tools/sync_release_version.py "${{ github.ref_name }}"
       - name: Build web bundle (docs/)
         env:
           NO_VERSION_BUMP: "1"
         run: python tools/build_pages_bundle.py --no-bump
+      - name: Decode permanent Android keystore (if configured in Secrets)
+        id: ks
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/engage-release.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "path=$RUNNER_TEMP/engage-release.jks" >> "$GITHUB_OUTPUT"
+            echo "Using permanent release keystore."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set yet — building debug APK. Add the 4 secrets from D:/RoboticsStudio/keys/ANDROID_SIGNING_SECRETS.txt for permanent upgradeable APKs!"
+          fi
       - name: Install Capacitor & build APK
+        env:
+          INJECT_ANDROID_SIGNING: "1"
+          ANDROID_KEYSTORE_PATH: ${{ steps.ks.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           npm install --no-audit --no-fund
           npx cap add android || true
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            python tools/sync_release_version.py "${{ github.ref_name }}"
+          VER="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_REF}" != refs/tags/v* ]]; then
+            VER="$(python -c "import json; print('v' + json.load(open('package.json'))['version'])")"
           fi
+          python tools/sync_release_version.py "$VER"
           rm -rf android/app/src/main/res/mipmap-* android/app/src/main/res/values/ic_launcher_background.xml
           cp -r platform_icons/android/res/* android/app/src/main/res/
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cd android && chmod +x gradlew
+          mkdir -p ../dist_apk
+          if [ "${{ steps.ks.outputs.signed }}" = "true" ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "../dist_apk/ENGAGE-Robotics-Studio-${VER}.apk"
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "../dist_apk/ENGAGE-Robotics-Studio-${VER}-debug.apk"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: android-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-
-  build-ios-unsigned:
-    name: iOS / iPadOS (Optional Unsigned Archive)
-    runs-on: macos-latest
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_ios == true }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-      - name: Sync release version from tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: python tools/sync_release_version.py "${{ github.ref_name }}"
-      - name: Build web bundle (docs/)
-        env:
-          NO_VERSION_BUMP: "1"
-        run: python tools/build_pages_bundle.py --no-bump
-      - name: Sync Capacitor iOS
-        run: |
-          npm install --no-audit --no-fund
-          npx cap add ios || true
-          rm -rf ios/App/App/Assets.xcassets/AppIcon.appiconset/*
-          cp -r platform_icons/ios/* ios/App/App/Assets.xcassets/AppIcon.appiconset/
-          npx cap sync ios
-      - name: Build unsigned simulator/IPA prep
-        run: |
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
-            -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO \
-            -derivedDataPath build_ios build
-          mkdir -p Payload && cp -r build_ios/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r ENGAGE-Robotics-Studio-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ios-unsigned-ipa
-          path: ENGAGE-Robotics-Studio-unsigned.ipa
+          path: dist_apk/*.apk
 
   publish-release:
     name: Publish GitHub Release & latest.json
-    needs: [build-windows, build-android, build-ios-unsigned]
+    needs: [build-windows, build-android]
     runs-on: ubuntu-latest
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.build-windows.result == 'success' && needs.build-android.result == 'success' }}
+    if: startsWith(github.ref, 'refs/tags/v')
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: dist_artifacts
-      - name: Generate latest.json
+      - name: Generate latest.json with exact direct download URLs
         run: |
-          VER="${GITHUB_REF_NAME}"
-          DATE="$(date -u +%Y-%m-%d)"
-          cat > latest.json <<EOF
-          {
-            "version": "$VER",
-            "releaseDate": "$DATE",
-            "notes": "ENGAGE Robotics Studio release $VER",
-            "downloads": {
-              "windows_exe": "https://github.com/${GITHUB_REPOSITORY}/releases/download/$VER/",
-              "windows_msi": "https://github.com/${GITHUB_REPOSITORY}/releases/download/$VER/",
-              "android_apk": "https://github.com/${GITHUB_REPOSITORY}/releases/download/$VER/"
-            }
+          python - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          ver = os.environ["GITHUB_REF_NAME"]
+          ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+          rel_date = datetime.datetime.now(ist).strftime("%Y-%m-%d %H:%M IST")
+          base = f"https://github.com/{repo}/releases/download/{ver}"
+
+          exe = msi = apk = ""
+          for f in sorted(Path("dist_artifacts").rglob("*")):
+              if not f.is_file():
+                  continue
+              nm = f.name.replace(" ", ".")
+              if nm.endswith(".exe") and not exe:
+                  exe = f"{base}/{nm}"
+              elif nm.endswith(".msi") and not msi:
+                  msi = f"{base}/{nm}"
+              elif nm.endswith(".apk") and not apk:
+                  apk = f"{base}/{nm}"
+
+          meta = {
+              "version": ver,
+              "releaseDate": rel_date,
+              "notes": f"ENGAGE Robotics Studio {ver} ({rel_date})",
+              "downloads": {
+                  "windows_exe": exe or f"https://github.com/{repo}/releases/tag/{ver}",
+                  "windows_msi": msi or f"https://github.com/{repo}/releases/tag/{ver}",
+                  "android_apk": apk or f"https://github.com/{repo}/releases/tag/{ver}",
+              },
           }
-          EOF
+          Path("latest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(meta, indent=2))
+          PY
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             latest.json
-            dist_artifacts/**/*
+            dist_artifacts/**/*.exe
+            dist_artifacts/**/*.msi
+            dist_artifacts/**/*.apk

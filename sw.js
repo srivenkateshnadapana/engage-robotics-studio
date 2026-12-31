@@ -3,7 +3,7 @@
    Relative paths ensure identical operation on localhost AND GitHub Pages.
    SW_VERSION is auto-bumped on every build by tools/build_pages_bundle.py.
    ========================================================================== */
-const SW_VERSION = "v2026.12.30-01";
+const SW_VERSION = "v2.0.2";
 const CACHE_NAME = "engage-studio-" + SW_VERSION;
 
 const PRECACHE_URLS = [

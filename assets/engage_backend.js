@@ -158,35 +158,128 @@
     return getNotifications().filter((n) => !n.read).length;
   }
 
-  // Check ./latest.json (generated on every GitHub Release / Pages build!)
+  const REMOTE_LATEST_URLS = [
+    "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest/download/latest.json",
+    "https://srivenkateshnadapana.github.io/engage-robotics-studio/latest.json",
+  ];
+
+  function detectPlatform() {
+    if (window.__TAURI__ || window.__TAURI_INTERNALS__) return "Windows Desktop";
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+      const p = (window.Capacitor.getPlatform && window.Capacitor.getPlatform()) || "mobile";
+      return p.charAt(0).toUpperCase() + p.slice(1) + " App";
+    }
+    return "Web / PWA";
+  }
+
+  function parseSemver(v) {
+    const m = String(v || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  }
+
+  function isNewerVersion(latest, current) {
+    const a = parseSemver(latest);
+    const b = parseSemver(current);
+    if (a && b) {
+      for (let i = 0; i < 3; i++) {
+        if (a[i] > b[i]) return true;
+        if (a[i] < b[i]) return false;
+      }
+      return false;
+    }
+    return Boolean(latest && current && latest !== current);
+  }
+
+  function pickDownloadUrl(meta) {
+    const dl = (meta && meta.downloads) || {};
+    const plat = detectPlatform().toLowerCase();
+    if (plat.includes("android") && dl.android_apk) return dl.android_apk;
+    if (plat.includes("windows") && dl.windows_exe) return dl.windows_exe;
+    return dl.windows_exe || dl.android_apk || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
+  }
+
+  // Always check LIVE GitHub Release / Pages latest.json (NEVER bundled stale ./latest.json inside APK/EXE!)
   async function checkForUpdates() {
     const cur = window.ENGAGE_VERSION || "v0.0.0";
-    if (location.protocol !== "http:" && location.protocol !== "https:") {
-      return { ok: false, current: cur, latest: cur, hasUpdate: false, notes: "Offline / local file mode" };
+    const curDate = window.ENGAGE_BUILD_DATE || "";
+    const platform = detectPlatform();
+
+    if (location.protocol === "file:") {
+      return { ok: false, current: cur, buildDate: curDate, platform, latest: cur, hasUpdate: false, notes: "Local file mode" };
     }
-    try {
-      const resp = await fetch("./latest.json?t=" + Date.now(), { cache: "no-store" });
-      if (!resp.ok) throw new Error("No manifest");
-      const meta = await resp.json();
-      const latest = meta.version || cur;
-      const hasUpdate = Boolean(latest && latest !== cur);
-      if (hasUpdate && isNotifsEnabled()) {
-        pushNotification({
-          id: "upd_" + latest,
-          title: `Update ${latest} available`,
-          body: meta.notes || "A newer version of ENGAGE Robotics Studio is ready to install.",
-          kind: "update",
-          time: meta.releaseDate || "Today",
-        });
+
+    let lastErr = null;
+    for (const url of REMOTE_LATEST_URLS) {
+      try {
+        const resp = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const meta = await resp.json();
+        const latest = meta.version || cur;
+        const releaseDate = meta.releaseDate || meta.pub_date || "";
+        const hasUpdate = isNewerVersion(latest, cur);
+        const downloadUrl = pickDownloadUrl(meta);
+        if (hasUpdate && isNotifsEnabled()) {
+          pushNotification({
+            id: "upd_" + latest,
+            title: `Update ${latest} available`,
+            body: meta.notes || "A newer version of ENGAGE Robotics Studio is ready to install.",
+            kind: "update",
+            time: releaseDate || "Today",
+            url: downloadUrl,
+          });
+        }
+        return {
+          ok: true,
+          current: cur,
+          buildDate: curDate,
+          platform,
+          latest,
+          releaseDate,
+          hasUpdate,
+          downloadUrl,
+          notes: meta.notes || "",
+          downloads: meta.downloads || {},
+        };
+      } catch (err) {
+        lastErr = err;
       }
-      return { ok: true, current: cur, latest, hasUpdate, notes: meta.notes || "", downloads: meta.downloads || {} };
-    } catch {
-      return { ok: false, current: cur, latest: cur, hasUpdate: false, notes: "Could not check right now." };
     }
+    return {
+      ok: false,
+      current: cur,
+      buildDate: curDate,
+      platform,
+      latest: cur,
+      hasUpdate: false,
+      notes: "Unable to reach update server (check internet connection).",
+      error: String(lastErr || ""),
+    };
   }
+
+  // Safe Push Notification hook for Capacitor Android (activates once Firebase google-services.json is configured)
+  function initPushHooks() {
+    try {
+      const cap = window.Capacitor;
+      if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return;
+      const PN = cap.Plugins && cap.Plugins.PushNotifications;
+      if (!PN) return;
+      PN.addListener("pushNotificationReceived", (n) => {
+        if (isNotifsEnabled()) {
+          pushNotification({
+            title: n.title || "ENGAGE Update",
+            body: n.body || "",
+            kind: "update",
+            time: "Now",
+          });
+        }
+      });
+    } catch {}
+  }
+  initPushHooks();
 
   window.EngageBackend = {
     mode: "local", // switch to "lan" or "cloud" later when school logins go live
+    detectPlatform,
     getProfile,
     saveProfile,
     isOnboarded,

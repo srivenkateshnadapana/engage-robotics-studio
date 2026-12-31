@@ -1,6 +1,6 @@
 [package]
 name = "engage-robotics-studio"
-version = "2.0.0"
+version = "2.0.2"
 description = "ENGAGE — THE YOUNGAGE | Robotics Studio Desktop App"
 authors = ["ENGAGE — THE YOUNGAGE"]
 edition = "2021"

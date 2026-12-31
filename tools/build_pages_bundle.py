@@ -57,27 +57,33 @@ THREE_FILES = [
 
 
 def bump_version():
-    """Auto-increment build version in both assets/engage_version.js and sw.js."""
-    today = datetime.date.today().strftime("%Y.%m.%d")
+    """Keep semver tag from engage_version.js and refresh build timestamp."""
     ver_file = WS / "assets" / "engage_version.js"
     sw_file = WS / "sw.js"
+    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+    build_date = datetime.datetime.now(ist).strftime("%Y-%m-%d %H:%M IST")
 
-    seq = 1
-    if ver_file.exists():
-        m = re.search(rf'v{re.escape(today)}-(\d+)', ver_file.read_text(encoding="utf-8"))
-        if m:
-            seq = int(m.group(1)) + 1
-    new_ver = f"v{today}-{seq:02d}"
+    cur_ver = read_current_version()
+    # Preserve semver (e.g. v2.0.2); only use date-seq if no semver set
+    if not re.fullmatch(r"v\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.\-]+)?", cur_ver):
+        today = datetime.date.today().strftime("%Y.%m.%d")
+        seq = 1
+        if ver_file.exists():
+            m = re.search(rf'v{re.escape(today)}-(\d+)', ver_file.read_text(encoding="utf-8"))
+            if m:
+                seq = int(m.group(1)) + 1
+        cur_ver = f"v{today}-{seq:02d}"
 
     ver_file.write_text(
-        f'/* ENGAGE — THE YOUNGAGE | Build version (auto-bumped by tools/build_pages_bundle.py) */\n'
-        f'window.ENGAGE_VERSION = "{new_ver}";\n',
+        "/* ENGAGE — THE YOUNGAGE | Build version & date (auto-synced on release) */\n"
+        f'window.ENGAGE_VERSION = "{cur_ver}";\n'
+        f'window.ENGAGE_BUILD_DATE = "{build_date}";\n',
         encoding="utf-8",
     )
     sw_txt = sw_file.read_text(encoding="utf-8")
-    sw_txt = re.sub(r'const SW_VERSION = "[^"]+";', f'const SW_VERSION = "{new_ver}";', sw_txt)
+    sw_txt = re.sub(r'const SW_VERSION = "[^"]+";', f'const SW_VERSION = "{cur_ver}";', sw_txt)
     sw_file.write_text(sw_txt, encoding="utf-8")
-    return new_ver
+    return cur_ver
 
 
 def read_current_version():
@@ -157,16 +163,17 @@ def main():
         print("ERRORS: Missing Three.js runtime files:", missing_three)
         sys.exit(1)
 
-    # 4b. Auto-generate docs/latest.json for in-app update checks
+    # 4b. Auto-generate docs/latest.json for Web/PWA update checks (matches GitHub Release version)
+    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+    now_ist = datetime.datetime.now(ist).strftime("%Y-%m-%d %H:%M IST")
     latest_meta = {
         "version": build_ver,
-        "releaseDate": datetime.date.today().isoformat(),
-        "notes": "Latest ENGAGE Robotics Studio release (Telangana & AP ready, Windowed Step Workspace, Blank Prototyping Lab).",
+        "releaseDate": now_ist,
+        "notes": f"ENGAGE Robotics Studio {build_ver}",
         "downloads": {
             "windows_exe": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
             "windows_msi": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
             "android_apk": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
-            "ios_ipa": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
         },
     }
     (OUT / "latest.json").write_text(json.dumps(latest_meta, indent=2) + "\n", encoding="utf-8")

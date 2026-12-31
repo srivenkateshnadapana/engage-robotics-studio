@@ -351,7 +351,23 @@
     }
   }
 
+  const PUBLIC_WEB_BASE = "https://srivenkateshnadapana.github.io/engage-robotics-studio/";
+
+  function isNativeShell() {
+    if (window.__TAURI__ || window.__TAURI_INTERNALS__) return true;
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) return true;
+    return /^(capacitor|tauri):$/i.test(location.protocol);
+  }
+
   function buildShareUrl() {
+    if (isNativeShell()) {
+      const page = location.pathname.split("/").pop() || "dashboard.html";
+      const sp = new URLSearchParams(location.search);
+      sp.delete("capture");
+      sp.delete("clean");
+      const qs = sp.toString();
+      return PUBLIC_WEB_BASE + page + (qs ? "?" + qs : "");
+    }
     const u = new URL(location.href);
     u.searchParams.delete("capture");
     u.searchParams.delete("clean");
@@ -509,6 +525,11 @@
   function registerServiceWorker() {
     if (isCapture) return;
     if (!("serviceWorker" in navigator)) return;
+    // Never cache stale HTML/JS via Service Worker inside native Android APK or Windows Tauri app!
+    if (isNativeShell()) {
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
+      return;
+    }
     if (location.protocol !== "https:" && location.protocol !== "http:") return;
 
     navigator.serviceWorker.addEventListener("controllerchange", () => {

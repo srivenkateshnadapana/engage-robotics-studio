@@ -1,8 +1,8 @@
 {
   "name": "engage-robotics-studio",
-  "version": "2.0.0",
+  "version": "2.0.2",
   "private": true,
-  "description": "ENGAGE — THE YOUNGAGE | Cross-Platform Robotics Studio (Windows .exe/.msi, Android .apk, iOS/iPadOS .ipa, Web/PWA)",
+  "description": "ENGAGE \u2014 THE YOUNGAGE | Cross-Platform Robotics Studio (Windows .exe/.msi, Android .apk, iOS/iPadOS .ipa, Web/PWA)",
   "scripts": {
     "build:web": "python tools/build_pages_bundle.py",
     "qa": "python tools/verify_studio.py",

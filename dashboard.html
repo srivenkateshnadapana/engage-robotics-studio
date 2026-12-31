@@ -472,7 +472,10 @@
             <div class="settings-hd">Updates &amp; Notifications</div>
             <div class="setting-row">
               <div><strong>App Version</strong><small id="setVerTxt">Checking version...</small></div>
-              <button type="button" class="erp-btn primary" id="btnCheckUpdate">Check for Updates</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <a class="erp-btn primary" id="btnUpdateNow" href="#" target="_blank" rel="noopener" style="display:none;">Update Now</a>
+                <button type="button" class="erp-btn" id="btnCheckUpdate">Check for Updates</button>
+              </div>
             </div>
             <div class="setting-row">
               <div><strong>Update &amp; Release Alerts</strong><small>Notify when new activities or app versions roll out from GitHub.</small></div>
@@ -898,7 +901,10 @@
       function refreshSettings() {
         document.getElementById("setSplash").checked = B.isSplashEnabled();
         document.getElementById("setNotifs").checked = B.isNotifsEnabled();
-        document.getElementById("setVerTxt").textContent = `Current build: ${window.ENGAGE_VERSION || "—"}`;
+        const ver = window.ENGAGE_VERSION || "—";
+        const bdate = window.ENGAGE_BUILD_DATE || "";
+        const plat = B.detectPlatform ? B.detectPlatform() : "Web";
+        document.getElementById("setVerTxt").textContent = `${plat} • ${ver}${bdate ? " • Built " + bdate : ""}`;
         const p = B.getProfile();
         document.getElementById("setProfileTxt").textContent = p.mode === "guest"
           ? "Guest mode (school roster setup bypassed)"
@@ -918,14 +924,24 @@
       };
       document.getElementById("btnCheckUpdate").onclick = async () => {
         const btn = document.getElementById("btnCheckUpdate");
+        const updBtn = document.getElementById("btnUpdateNow");
         btn.textContent = "Checking...";
         const res = await B.checkForUpdates();
         btn.textContent = "Check for Updates";
-        document.getElementById("setVerTxt").textContent = res.hasUpdate
-          ? `Update ${res.latest} available! Current: ${res.current}`
-          : `Up to date (${res.current})`;
+        const bdate = res.buildDate ? ` • Built ${res.buildDate}` : "";
+        if (res.hasUpdate) {
+          document.getElementById("setVerTxt").textContent = `${res.platform} • ${res.current}${bdate} → New: ${res.latest}${res.releaseDate ? " (" + res.releaseDate + ")" : ""}`;
+          updBtn.href = res.downloadUrl || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
+          updBtn.textContent = `Update to ${res.latest}`;
+          updBtn.style.display = "inline-flex";
+        } else {
+          document.getElementById("setVerTxt").textContent = res.ok
+            ? `${res.platform} • ${res.current}${bdate} • Up to date`
+            : `${res.platform} • ${res.current}${bdate} • ${res.notes}`;
+          updBtn.style.display = "none";
+        }
         document.getElementById("bellDot").classList.toggle("show", B.getUnreadCount() > 0);
-        if (window.EngageApp) window.EngageApp.showToast(res.hasUpdate ? `New version ${res.latest} ready!` : "You're on the latest version.");
+        if (window.EngageApp) window.EngageApp.showToast(res.hasUpdate ? `New version ${res.latest} available!` : (res.ok ? "You're on the latest version." : res.notes));
       };
 
       const notifModal = document.getElementById("notifModal");

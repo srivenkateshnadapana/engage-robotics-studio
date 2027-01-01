@@ -1,13 +1,14 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ENGAGE Robotics Studio",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "identifier": "com.engagetheyoungage.roboticsstudio",
   "build": {
     "beforeBuildCommand": "python tools/build_pages_bundle.py",
     "frontendDist": "../docs"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "ENGAGE \u2014 THE YOUNGAGE | Robotics Studio",
@@ -26,6 +27,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": [
       "nsis",
       "msi",
@@ -54,7 +56,10 @@
       "endpoints": [
         "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest/download/latest.json"
       ],
-      "pubkey": ""
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDExMkExRkI0REUxQUVBRTcKUldUbjZocmV0QjhxRWFzV0h5TE9jK0NYT2t4cnFpS0x2aXkrYm41Z0dKMUUrL0xSVmVvN1l6UHQK",
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

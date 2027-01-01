@@ -31,16 +31,29 @@ jobs:
         run: python tools/build_pages_bundle.py --no-bump
       - name: Install Tauri CLI
         run: npm install --no-audit --no-fund @tauri-apps/cli
-      - name: Build NSIS (.exe) & WiX (.msi)
+      - name: Build NSIS (.exe) & WiX (.msi) + Updater Signature (.sig)
+        shell: pwsh
         env:
           NO_VERSION_BUMP: "1"
-        run: npx tauri build --bundles nsis,msi
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            Write-Host "::warning::TAURI_SIGNING_PRIVATE_KEY secret not set yet — building without silent updater .sig. Add D:\RoboticsStudio\keys\engage-tauri.key contents to GitHub Secrets!"
+            '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Path "$env:RUNNER_TEMP\no_upd.json" -Encoding ascii
+            npx tauri build --bundles nsis,msi --config "$env:RUNNER_TEMP\no_upd.json"
+          } else {
+            Write-Host "Building signed Windows NSIS/MSI updater artifacts..."
+            npx tauri build --bundles nsis,msi
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: windows-installers
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/*.sig
             src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/msi/*.sig
 
   build-android:
     name: Android (.apk)
@@ -93,6 +106,7 @@ jobs:
             VER="$(python -c "import json; print('v' + json.load(open('package.json'))['version'])")"
           fi
           python tools/sync_release_version.py "$VER"
+          python tools/setup_android_updater.py
           rm -rf android/app/src/main/res/mipmap-* android/app/src/main/res/values/ic_launcher_background.xml
           cp -r platform_icons/android/res/* android/app/src/main/res/
           npx cap sync android
@@ -128,24 +142,33 @@ jobs:
 
           repo = os.environ["GITHUB_REPOSITORY"]
           ver = os.environ["GITHUB_REF_NAME"]
+          sem = ver.lstrip("vV")
+          now_utc = datetime.datetime.now(datetime.timezone.utc)
+          pub_date = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
           ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
-          rel_date = datetime.datetime.now(ist).strftime("%Y-%m-%d %H:%M IST")
+          rel_date = now_utc.astimezone(ist).strftime("%Y-%m-%d %H:%M IST")
           base = f"https://github.com/{repo}/releases/download/{ver}"
 
           exe = msi = apk = ""
+          exe_sig = msi_sig = ""
           for f in sorted(Path("dist_artifacts").rglob("*")):
               if not f.is_file():
                   continue
               nm = f.name.replace(" ", ".")
               if nm.endswith(".exe") and not exe:
                   exe = f"{base}/{nm}"
+              elif nm.endswith(".exe.sig") and not exe_sig:
+                  exe_sig = f.read_text(encoding="utf-8").strip()
               elif nm.endswith(".msi") and not msi:
                   msi = f"{base}/{nm}"
+              elif nm.endswith(".msi.sig") and not msi_sig:
+                  msi_sig = f.read_text(encoding="utf-8").strip()
               elif nm.endswith(".apk") and not apk:
                   apk = f"{base}/{nm}"
 
           meta = {
-              "version": ver,
+              "version": sem,
+              "pub_date": pub_date,
               "releaseDate": rel_date,
               "notes": f"ENGAGE Robotics Studio {ver} ({rel_date})",
               "downloads": {
@@ -154,6 +177,20 @@ jobs:
                   "android_apk": apk or f"https://github.com/{repo}/releases/tag/{ver}",
               },
           }
+          if exe and exe_sig:
+              meta["platforms"] = {
+                  "windows-x86_64": {
+                      "signature": exe_sig,
+                      "url": exe,
+                  }
+              }
+          elif msi and msi_sig:
+              meta["platforms"] = {
+                  "windows-x86_64": {
+                      "signature": msi_sig,
+                      "url": msi,
+                  }
+              }
           Path("latest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(meta, indent=2))
           PY
@@ -163,4 +200,5 @@ jobs:
             latest.json
             dist_artifacts/**/*.exe
             dist_artifacts/**/*.msi
+            dist_artifacts/**/*.sig
             dist_artifacts/**/*.apk

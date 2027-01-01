@@ -228,6 +228,18 @@ def main():
     if idx_p.exists():
         check('location.replace("dashboard.html")' in idx_p.read_text(encoding="utf-8"), "docs/index.html uses location.replace() (no refresh loop)")
 
+    # 6c. True In-App Updater checks (Android Capacitor + Windows Tauri v2)
+    check((WS / "tools" / "setup_android_updater.py").exists(), "Android native in-app APK updater script exists")
+    tc_json = json.loads((WS / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
+    check(
+        bool(tc_json.get("app", {}).get("withGlobalTauri"))
+        and bool(tc_json.get("bundle", {}).get("createUpdaterArtifacts"))
+        and len(tc_json.get("plugins", {}).get("updater", {}).get("pubkey", "")) > 40,
+        "Tauri v2 updater configured (withGlobalTauri, createUpdaterArtifacts, pubkey)",
+    )
+    eb_txt = (WS / "assets" / "engage_backend.js").read_text(encoding="utf-8")
+    check("installUpdateInApp" in eb_txt and "EngageUpdater" in eb_txt and "plugin:updater|download" in eb_txt, "Cross-platform in-app updater wired in engage_backend.js")
+
     # 7. Internal Separation & Dev Guide exports
     check((WS / "admin_local.html").exists(), "Local-only admin_local.html exists")
     check((WS / "DEVELOPMENT_GUIDE.md").exists(), "DEVELOPMENT_GUIDE.md exists")

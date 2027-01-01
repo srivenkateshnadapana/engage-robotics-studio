@@ -158,10 +158,51 @@
     return getNotifications().filter((n) => !n.read).length;
   }
 
+  const GITHUB_API_LATEST =
+    "https://api.github.com/repos/srivenkateshnadapana/engage-robotics-studio/releases/latest";
   const REMOTE_LATEST_URLS = [
     "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest/download/latest.json",
     "https://srivenkateshnadapana.github.io/engage-robotics-studio/latest.json",
   ];
+
+  function normalizeTag(v) {
+    const s = String(v || "").trim();
+    if (!s) return "";
+    return /^v/i.test(s) ? s : "v" + s;
+  }
+
+  function hasNativeInAppUpdater() {
+    if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+      return "windows_tauri";
+    }
+    const cap = window.Capacitor;
+    if (cap && cap.Plugins && cap.Plugins.EngageUpdater && typeof cap.Plugins.EngageUpdater.downloadAndInstall === "function") {
+      return "android_native";
+    }
+    return "none";
+  }
+
+  function metaFromGithubApi(data) {
+    const ver = normalizeTag(data.tag_name || "");
+    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const findUrl = (re) => {
+      const a = assets.find((x) => x && typeof x.name === "string" && re.test(x.name));
+      return a ? a.browser_download_url : "";
+    };
+    const exe = findUrl(/\.exe$/i);
+    const msi = findUrl(/\.msi$/i);
+    const apk = findUrl(/\.apk$/i);
+    return {
+      version: ver,
+      releaseDate: data.published_at ? new Date(data.published_at).toLocaleString() : "",
+      notes: data.name || `ENGAGE Robotics Studio ${ver}`,
+      downloads: {
+        windows_exe: exe,
+        windows_msi: msi,
+        android_apk: apk,
+      },
+    };
+  }
 
   function detectPlatform() {
     if (window.__TAURI__ || window.__TAURI_INTERNALS__) return "Windows Desktop";
@@ -216,12 +257,19 @@
     }
 
     let lastErr = null;
-    for (const url of REMOTE_LATEST_URLS) {
+    // Try GitHub REST API first (CORS-friendly & always contains exact asset download URLs),
+    // then direct release latest.json, then Pages latest.json.
+    const sources = [
+      { url: GITHUB_API_LATEST, isApi: true },
+      ...REMOTE_LATEST_URLS.map((url) => ({ url, isApi: false })),
+    ];
+    for (const src of sources) {
       try {
-        const resp = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+        const resp = await fetch(`${src.url}${src.url.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store" });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const meta = await resp.json();
-        const latest = meta.version || cur;
+        const raw = await resp.json();
+        const meta = src.isApi ? metaFromGithubApi(raw) : raw;
+        const latest = normalizeTag(meta.version || cur);
         const releaseDate = meta.releaseDate || meta.pub_date || "";
         const hasUpdate = isNewerVersion(latest, cur);
         const downloadUrl = pickDownloadUrl(meta);
@@ -247,6 +295,7 @@
           downloadUrl,
           notes: meta.notes || "",
           downloads: meta.downloads || {},
+          platforms: meta.platforms || {},
         };
         return _lastCheckResult;
       } catch (err) {
@@ -263,6 +312,126 @@
       notes: "Unable to reach update server (check internet connection).",
       error: String(lastErr || ""),
     };
+  }
+
+  // True in-app download & install for Android Capacitor (.apk) and Windows Tauri v2 (.exe/.msi)
+  async function installUpdateInApp(info, onProgress) {
+    const emit = (ev) => { if (typeof onProgress === "function") onProgress(ev); };
+    const mode = hasNativeInAppUpdater();
+    const url = (info && info.downloadUrl) || "";
+    const ver = normalizeTag((info && info.latest) || "update");
+
+    if (mode === "android_native") {
+      if (!url || !/\.apk(?:[?#]|$)/i.test(url)) {
+        return { ok: false, error: "Direct APK download URL is missing from this release." };
+      }
+      const plugin = window.Capacitor.Plugins.EngageUpdater;
+      let handle = null;
+      try {
+        handle = await plugin.addListener("downloadProgress", (p) => {
+          emit({
+            status: p.status || "downloading",
+            progress: typeof p.progress === "number" ? p.progress : 0,
+            downloaded: p.downloaded || 0,
+            total: p.total || 0,
+            message: p.message || "Downloading APK...",
+          });
+        });
+      } catch {}
+      try {
+        const res = await plugin.downloadAndInstall({
+          url,
+          fileName: `ENGAGE-Robotics-Studio-${ver}.apk`,
+        });
+        if (handle && typeof handle.remove === "function") handle.remove();
+        if (res && res.needsPermission) {
+          return {
+            ok: false,
+            needsPermission: true,
+            message: 'Turn on "Allow from this source" in Android Settings, then return here and tap Install Now.',
+          };
+        }
+        return {
+          ok: true,
+          started: Boolean(res && res.started),
+          message: "Android installer opened. Tap Update to finish installing.",
+        };
+      } catch (err) {
+        if (handle && typeof handle.remove === "function") handle.remove();
+        return { ok: false, error: String((err && err.message) || err) };
+      }
+    }
+
+    if (mode === "windows_tauri") {
+      const { invoke, Channel } = window.__TAURI__.core;
+      emit({ status: "connecting", progress: 0, downloaded: 0, total: 0, message: "Verifying signed Windows update..." });
+      try {
+        const meta = await invoke("plugin:updater|check");
+        if (!meta || !meta.rid) {
+          return {
+            ok: false,
+            error: "No signed Windows updater package found yet for this release (check TAURI_SIGNING_PRIVATE_KEY secret in GitHub).",
+          };
+        }
+        let downloaded = 0;
+        let total = 0;
+        const ch = new Channel();
+        ch.onmessage = (msg) => {
+          if (!msg || !msg.event) return;
+          if (msg.event === "Started") {
+            total = (msg.data && msg.data.contentLength) || 0;
+            emit({ status: "downloading", progress: 0, downloaded: 0, total, message: "Downloading signed update..." });
+          } else if (msg.event === "Progress") {
+            downloaded += (msg.data && msg.data.chunkLength) || 0;
+            const pct = total > 0 ? Math.min(100, Math.round((downloaded * 100) / total)) : 0;
+            emit({ status: "downloading", progress: pct, downloaded, total, message: "Downloading signed update..." });
+          } else if (msg.event === "Finished") {
+            emit({ status: "installing", progress: 100, downloaded, total: total || downloaded, message: "Installing & restarting app..." });
+          }
+        };
+        await invoke("plugin:updater|download", { rid: meta.rid, onEvent: ch });
+        emit({ status: "installing", progress: 100, downloaded, total: total || downloaded, message: "Launching Windows installer..." });
+        await invoke("plugin:updater|install", { rid: meta.rid });
+        return { ok: true, started: true, message: "Update installed. Restarting..." };
+      } catch (err) {
+        return { ok: false, error: String((err && err.message) || err) };
+      }
+    }
+
+    // Web / PWA fallback
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && reg.waiting) {
+        reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        return { ok: true, started: true, message: "Refreshing to the latest web version..." };
+      }
+      if (reg) await reg.update().catch(() => {});
+    }
+    return {
+      ok: false,
+      legacyApp: true,
+      error: "This older installed build does not yet include the in-app installer. Install this release once to enable one-tap in-app updates.",
+    };
+  }
+
+  async function installPendingAndroidUpdate() {
+    const cap = window.Capacitor;
+    if (!cap || !cap.Plugins || !cap.Plugins.EngageUpdater) {
+      return { ok: false, error: "Android updater plugin unavailable." };
+    }
+    try {
+      const res = await cap.Plugins.EngageUpdater.installDownloaded();
+      if (res && res.needsPermission) {
+        return {
+          ok: false,
+          needsPermission: true,
+          message: 'Please enable "Allow from this source" in Settings, then tap Install Now again.',
+        };
+      }
+      return { ok: true, started: true, message: "Android installer opened. Tap Update to finish." };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
   }
 
   function openExternalUrl(url) {
@@ -323,6 +492,9 @@
     markAllNotifsRead,
     getUnreadCount,
     checkForUpdates,
+    hasNativeInAppUpdater,
+    installUpdateInApp,
+    installPendingAndroidUpdate,
     openExternalUrl,
   };
 })();

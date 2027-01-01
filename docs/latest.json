@@ -1,10 +1,10 @@
 {
-  "version": "v2.0.3",
-  "releaseDate": "2027-01-01 13:54 IST",
-  "notes": "ENGAGE Robotics Studio v2.0.3",
+  "version": "2.0.4",
+  "releaseDate": "2027-01-01 14:08 IST",
+  "notes": "ENGAGE Robotics Studio v2.0.4",
   "downloads": {
-    "windows_exe": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
-    "windows_msi": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
-    "android_apk": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest"
+    "windows_exe": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/download/v2.0.4/ENGAGE.Robotics.Studio_2.0.4_x64-setup.exe",
+    "windows_msi": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/download/v2.0.4/ENGAGE.Robotics.Studio_2.0.4_x64_en-US.msi",
+    "android_apk": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/download/v2.0.4/ENGAGE-Robotics-Studio-v2.0.4.apk"
   }
 }

@@ -164,17 +164,19 @@ def main():
         print("ERRORS: Missing Three.js runtime files:", missing_three)
         sys.exit(1)
 
-    # 4b. Auto-generate docs/latest.json for Web/PWA update checks (matches GitHub Release version)
+    # 4b. Auto-generate docs/latest.json with EXACT direct release URLs (never releases/latest HTML page!)
     ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
     now_ist = datetime.datetime.now(ist).strftime("%Y-%m-%d %H:%M IST")
+    sem = build_ver.lstrip("vV")
+    rel_base = f"https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/download/{build_ver}"
     latest_meta = {
-        "version": build_ver,
+        "version": sem,
         "releaseDate": now_ist,
         "notes": f"ENGAGE Robotics Studio {build_ver}",
         "downloads": {
-            "windows_exe": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
-            "windows_msi": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
-            "android_apk": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
+            "windows_exe": f"{rel_base}/ENGAGE.Robotics.Studio_{sem}_x64-setup.exe",
+            "windows_msi": f"{rel_base}/ENGAGE.Robotics.Studio_{sem}_x64_en-US.msi",
+            "android_apk": f"{rel_base}/ENGAGE-Robotics-Studio-{build_ver}.apk",
         },
     }
     (OUT / "latest.json").write_text(json.dumps(latest_meta, indent=2) + "\n", encoding="utf-8")

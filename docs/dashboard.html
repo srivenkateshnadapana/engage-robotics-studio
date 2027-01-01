@@ -550,6 +550,31 @@
     </div>
   </div>
 
+  <!-- In-App Update Progress Modal (downloads & installs directly inside app) -->
+  <div id="updateModal" class="erp-modal-backdrop" style="display:none;">
+    <div class="erp-modal" role="dialog" aria-modal="true" aria-label="App Update">
+      <div class="erp-modal-hd">
+        <strong id="updModalTitle">Updating ENGAGE Robotics Studio</strong>
+        <button type="button" class="erp-btn sm" id="closeUpdateModal" aria-label="Close">×</button>
+      </div>
+      <div class="erp-modal-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="updModalMeta" style="font-size:12.5px;color:var(--erp-muted);"></div>
+        <div style="width:100%;height:10px;border-radius:99px;background:var(--erp-surface-3);overflow:hidden;border:1px solid var(--erp-border);">
+          <div id="updProgBar" style="width:0%;height:100%;background:var(--erp-blue);transition:width 0.16s ease;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--erp-text-2);gap:8px;">
+          <span id="updStatusTxt">Ready to download inside the app.</span>
+          <span id="updPctTxt" class="tabular" style="font-weight:700;">0%</span>
+        </div>
+        <div id="updErrorBox" class="erp-modal-note" style="display:none;"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+          <a class="erp-btn" id="updFallbackLink" href="#" target="_blank" rel="noopener" style="display:none;">Download File Directly</a>
+          <button type="button" class="erp-btn primary" id="updActionBtn">Download &amp; Install</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/engage_version.js"></script>
   <script src="assets/engage_backend.js"></script>
   <script src="assets/locations_ap_tg.js"></script>
@@ -932,9 +957,13 @@
           document.getElementById("setVerTxt").textContent = `${lastUpdateMeta.platform} • ${lastUpdateMeta.current}${lastUpdateMeta.buildDate ? " • Built " + lastUpdateMeta.buildDate : ""} → New: ${lastUpdateMeta.latest}${lastUpdateMeta.releaseDate ? " (" + lastUpdateMeta.releaseDate + ")" : ""}`;
           const updBtn = document.getElementById("btnUpdateNow");
           if (updBtn) {
-            updBtn.href = lastUpdateMeta.downloadUrl || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
+            updBtn.href = "#";
             updBtn.textContent = `Update to ${lastUpdateMeta.latest}`;
             updBtn.style.display = "inline-flex";
+            updBtn.onclick = (e) => {
+              e.preventDefault();
+              openInAppUpdater(lastUpdateMeta);
+            };
           }
         } else {
           document.getElementById("setVerTxt").textContent = `${plat} • ${ver}${bdate ? " • Built " + bdate : ""}`;
@@ -958,6 +987,97 @@
       };
       let lastUpdateMeta = null;
       let promptedUpdateVer = "";
+      let updBusy = false;
+      const updateModal = document.getElementById("updateModal");
+      const updProgBar = document.getElementById("updProgBar");
+      const updStatusTxt = document.getElementById("updStatusTxt");
+      const updPctTxt = document.getElementById("updPctTxt");
+      const updErrorBox = document.getElementById("updErrorBox");
+      const updActionBtn = document.getElementById("updActionBtn");
+      const updFallbackLink = document.getElementById("updFallbackLink");
+      const fmtMb = (bytes) => (bytes > 0 ? (bytes / 1048576).toFixed(1) + " MB" : "");
+
+      function openInAppUpdater(meta) {
+        const info = meta || lastUpdateMeta;
+        if (!info) return;
+        lastUpdateMeta = info;
+        document.getElementById("updModalTitle").textContent = `Update to ${info.latest}`;
+        document.getElementById("updModalMeta").textContent =
+          `${info.platform || ""} • ${info.current} → ${info.latest}${info.notes ? " — " + info.notes : ""}`;
+        updProgBar.style.width = "0%";
+        updPctTxt.textContent = "0%";
+        updStatusTxt.textContent = "Tap Download & Install to update directly inside the app.";
+        updErrorBox.style.display = "none";
+        updFallbackLink.style.display = "none";
+        updActionBtn.style.display = "inline-flex";
+        updActionBtn.disabled = false;
+        updActionBtn.textContent = "Download & Install";
+        updActionBtn.onclick = () => startInAppUpdateDownload(info);
+        updateModal.style.display = "flex";
+        // Start immediately when native in-app updater exists
+        if (B.hasNativeInAppUpdater && B.hasNativeInAppUpdater() !== "none") {
+          startInAppUpdateDownload(info);
+        }
+      }
+
+      async function startInAppUpdateDownload(info) {
+        if (updBusy) return;
+        updBusy = true;
+        updActionBtn.disabled = true;
+        updActionBtn.textContent = "Updating...";
+        updErrorBox.style.display = "none";
+        updFallbackLink.style.display = "none";
+        const res = await B.installUpdateInApp(info, (p) => {
+          const pct = Math.max(0, Math.min(100, Number(p.progress || 0)));
+          updProgBar.style.width = pct + "%";
+          updPctTxt.textContent = pct + "%";
+          const sz = p.total > 0 ? ` (${fmtMb(p.downloaded)} / ${fmtMb(p.total)})` : (p.downloaded > 0 ? ` (${fmtMb(p.downloaded)})` : "");
+          updStatusTxt.textContent = (p.message || "Downloading...") + sz;
+        });
+        updBusy = false;
+        if (res.ok) {
+          updProgBar.style.width = "100%";
+          updPctTxt.textContent = "100%";
+          updStatusTxt.textContent = res.message || "Installer launched.";
+          updActionBtn.disabled = false;
+          updActionBtn.textContent = "Re-open Installer";
+          updActionBtn.onclick = () => startInAppUpdateDownload(info);
+        } else if (res.needsPermission) {
+          updStatusTxt.textContent = "Permission needed once to install updates.";
+          updErrorBox.textContent = res.message;
+          updErrorBox.style.display = "block";
+          updActionBtn.disabled = false;
+          updActionBtn.textContent = "Install Now";
+          updActionBtn.onclick = async () => {
+            const retry = await B.installPendingAndroidUpdate();
+            if (retry.ok) {
+              updStatusTxt.textContent = retry.message;
+              updErrorBox.style.display = "none";
+            } else {
+              updErrorBox.textContent = retry.message || retry.error;
+              updErrorBox.style.display = "block";
+            }
+          };
+        } else {
+          updStatusTxt.textContent = "In-app update could not finish.";
+          updErrorBox.textContent = res.error || "Unknown error.";
+          updErrorBox.style.display = "block";
+          updActionBtn.disabled = false;
+          updActionBtn.textContent = "Retry";
+          updActionBtn.onclick = () => startInAppUpdateDownload(info);
+          if (info.downloadUrl && /\.(apk|exe|msi)(?:[?#]|$)/i.test(info.downloadUrl)) {
+            updFallbackLink.href = info.downloadUrl;
+            updFallbackLink.style.display = "inline-flex";
+          }
+        }
+      }
+
+      document.getElementById("closeUpdateModal").onclick = () => {
+        if (!updBusy) updateModal.style.display = "none";
+      };
+      updateModal.onclick = (e) => {
+        if (e.target === updateModal && !updBusy) updateModal.style.display = "none";
+      };
 
       function applyUpdateUI(res, opts) {
         const manual = Boolean(opts && opts.manual);
@@ -970,9 +1090,13 @@
             verEl.textContent = `${res.platform} • ${res.current}${bdate} → New: ${res.latest}${res.releaseDate ? " (" + res.releaseDate + ")" : ""}`;
           }
           if (updBtn) {
-            updBtn.href = res.downloadUrl || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
+            updBtn.href = "#";
             updBtn.textContent = `Update to ${res.latest}`;
             updBtn.style.display = "inline-flex";
+            updBtn.onclick = (e) => {
+              e.preventDefault();
+              openInAppUpdater(res);
+            };
           }
           if (manual || promptedUpdateVer !== res.latest) {
             promptedUpdateVer = res.latest;
@@ -980,11 +1104,7 @@
               window.EngageApp.showToast(
                 `Update ${res.latest} is available`,
                 "Update Now",
-                () => {
-                  const dl = res.downloadUrl || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
-                  if (B.openExternalUrl) B.openExternalUrl(dl);
-                  else window.open(dl, "_blank", "noopener");
-                }
+                () => openInAppUpdater(res)
               );
             }
           }
@@ -1018,13 +1138,27 @@
       const notifModal = document.getElementById("notifModal");
       document.getElementById("btnNotifs").onclick = () => {
         const list = B.getNotifications();
-        document.getElementById("notifBody").innerHTML = list.map((n) => `
+        document.getElementById("notifBody").innerHTML = list.map((n, idx) => `
           <div class="notif-item ${n.read ? "" : "unread"}">
             <strong>${esc(n.title)}</strong>
             <p>${esc(n.body)}</p>
-            ${n.url ? `<div style="margin-top:6px;"><a class="erp-btn primary sm" href="${esc(n.url)}" target="_blank" rel="noopener">Download Update →</a></div>` : ""}
+            ${n.kind === "update" ? `<div style="margin-top:6px;"><button type="button" class="erp-btn primary sm" data-install-notif="${idx}">Install Update Inside App</button></div>` : ""}
             <small>${esc(n.time || "")}</small>
           </div>`).join("");
+        document.querySelectorAll("[data-install-notif]").forEach((b) => {
+          b.onclick = () => {
+            const item = list[Number(b.dataset.installNotif)];
+            notifModal.style.display = "none";
+            if (lastUpdateMeta && lastUpdateMeta.hasUpdate) {
+              openInAppUpdater(lastUpdateMeta);
+            } else {
+              runUpdateCheck(true).then((r) => {
+                if (r && r.hasUpdate) openInAppUpdater(r);
+                else if (item && item.url) openInAppUpdater({ latest: "Update", current: window.ENGAGE_VERSION || "", platform: B.detectPlatform(), downloadUrl: item.url, notes: item.body });
+              });
+            }
+          };
+        });
         B.markAllNotifsRead();
         document.getElementById("bellDot").classList.remove("show");
         notifModal.style.display = "flex";
@@ -1035,6 +1169,10 @@
       // Register native Android Back / Escape priority handler for Dashboard
       if (window.EngageApp && window.EngageApp.registerBackHandler) {
         window.EngageApp.registerBackHandler(() => {
+          if (updateModal.style.display === "flex") {
+            if (!updBusy) updateModal.style.display = "none";
+            return true;
+          }
           if (notifModal.style.display === "flex") {
             notifModal.style.display = "none";
             return true;

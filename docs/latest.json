@@ -1,7 +1,7 @@
 {
-  "version": "v2.0.2",
-  "releaseDate": "2026-12-31 13:49 IST",
-  "notes": "ENGAGE Robotics Studio v2.0.2",
+  "version": "v2.0.3",
+  "releaseDate": "2027-01-01 13:54 IST",
+  "notes": "ENGAGE Robotics Studio v2.0.3",
   "downloads": {
     "windows_exe": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",
     "windows_msi": "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest",

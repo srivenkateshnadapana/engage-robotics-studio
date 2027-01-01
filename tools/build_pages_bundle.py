@@ -130,7 +130,8 @@ def main():
         '<link rel="icon" type="image/png" sizes="32x32" href="brand/icons/favicon-32.png"/>'
         '<link rel="icon" type="image/x-icon" href="brand/icons/favicon.ico"/>'
         '<link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png"/>'
-        '<meta http-equiv="refresh" content="0; url=dashboard.html"/>'
+        '<script>location.replace("dashboard.html");</script>'
+        '<noscript><meta http-equiv="refresh" content="0; url=dashboard.html"/></noscript>'
         '<title>ENGAGE — Robotics Studio</title></head>'
         '<body><p>Opening <a href="dashboard.html">ENGAGE Robotics Studio</a>...</p></body></html>\n',
         encoding="utf-8",

@@ -1710,7 +1710,11 @@
       try {
         await fetch('/api/layout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       } catch (e) {}
-      window.location.href = 'smart_circuit_studio.html?view=custom';
+      if (window.EngageApp && window.EngageApp.navigate) {
+        window.EngageApp.navigate('smart_circuit_studio.html?view=custom');
+      } else {
+        window.location.href = 'smart_circuit_studio.html?view=custom';
+      }
     };
 
     populateUI();

@@ -199,7 +199,14 @@
   }
 
   // Always check LIVE GitHub Release / Pages latest.json (NEVER bundled stale ./latest.json inside APK/EXE!)
-  async function checkForUpdates() {
+  let _lastCheckAt = 0;
+  let _lastCheckResult = null;
+  async function checkForUpdates(opts) {
+    const force = Boolean(opts && opts.force);
+    const now = Date.now();
+    if (!force && _lastCheckResult && now - _lastCheckAt < 5 * 60 * 1000) {
+      return _lastCheckResult;
+    }
     const cur = window.ENGAGE_VERSION || "v0.0.0";
     const curDate = window.ENGAGE_BUILD_DATE || "";
     const platform = detectPlatform();
@@ -228,7 +235,8 @@
             url: downloadUrl,
           });
         }
-        return {
+        _lastCheckAt = Date.now();
+        _lastCheckResult = {
           ok: true,
           current: cur,
           buildDate: curDate,
@@ -240,6 +248,7 @@
           notes: meta.notes || "",
           downloads: meta.downloads || {},
         };
+        return _lastCheckResult;
       } catch (err) {
         lastErr = err;
       }
@@ -254,6 +263,18 @@
       notes: "Unable to reach update server (check internet connection).",
       error: String(lastErr || ""),
     };
+  }
+
+  function openExternalUrl(url) {
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 300);
   }
 
   // Safe Push Notification hook for Capacitor Android (activates once Firebase google-services.json is configured)
@@ -302,5 +323,6 @@
     markAllNotifsRead,
     getUnreadCount,
     checkForUpdates,
+    openExternalUrl,
   };
 })();

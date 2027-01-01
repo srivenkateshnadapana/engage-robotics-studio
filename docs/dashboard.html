@@ -783,9 +783,14 @@
       /* ---------------- Navigation ---------------- */
       const PAGE_TITLES = { home: "Home", activities: "Activities", lab: "Prototyping Lab", kits: "3D Kits", builds: "My Builds", settings: "Settings" };
       let gradeFilter = "all", kitFilter = "all", searchQ = "";
+      let currentPage = "home";
+      const tabHistory = ["home"];
 
-      function showPage(name) {
+      function showPage(name, opts) {
         if (!PAGE_TITLES[name]) name = "home";
+        const push = !(opts && opts.push === false);
+        const prev = currentPage;
+        currentPage = name;
         document.querySelectorAll(".app-page").forEach((el) => el.classList.toggle("active", el.id === "page-" + name));
         document.querySelectorAll("[data-page]").forEach((btn) => btn.classList.toggle("active", btn.dataset.page === name));
         document.getElementById("pageTitle").textContent = PAGE_TITLES[name];
@@ -794,8 +799,27 @@
         if (name === "builds" || name === "lab") renderSaved();
         if (name === "settings") refreshSettings();
         if (name === "home") refreshHeaderProfile();
-        history.replaceState(null, "", "#page-" + name);
+        if (window.EngageApp && window.EngageApp.saveLastDashTab) window.EngageApp.saveLastDashTab(name);
+
+        if (push && name !== prev) {
+          if (tabHistory[tabHistory.length - 1] !== name) tabHistory.push(name);
+          if (tabHistory.length > 20) tabHistory.shift();
+          history.pushState({ engagePage: name }, "", "#page-" + name);
+        } else {
+          history.replaceState({ engagePage: name }, "", "#page-" + name);
+        }
       }
+      window.addEventListener("popstate", (e) => {
+        const statePage = e.state && e.state.engagePage;
+        const hashPage = location.hash.startsWith("#page-") ? location.hash.slice(6) : "";
+        const target = statePage || hashPage || "home";
+        if (PAGE_TITLES[target] && target !== currentPage) {
+          const idx = tabHistory.lastIndexOf(target);
+          if (idx >= 0) tabHistory.length = idx + 1;
+          else tabHistory.push(target);
+          showPage(target, { push: false });
+        }
+      });
       document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
       document.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.jump)));
       document.getElementById("homeOpenActs").onclick = () => { gradeFilter = "all"; kitFilter = "all"; showPage("activities"); };
@@ -904,7 +928,17 @@
         const ver = window.ENGAGE_VERSION || "—";
         const bdate = window.ENGAGE_BUILD_DATE || "";
         const plat = B.detectPlatform ? B.detectPlatform() : "Web";
-        document.getElementById("setVerTxt").textContent = `${plat} • ${ver}${bdate ? " • Built " + bdate : ""}`;
+        if (lastUpdateMeta && lastUpdateMeta.hasUpdate) {
+          document.getElementById("setVerTxt").textContent = `${lastUpdateMeta.platform} • ${lastUpdateMeta.current}${lastUpdateMeta.buildDate ? " • Built " + lastUpdateMeta.buildDate : ""} → New: ${lastUpdateMeta.latest}${lastUpdateMeta.releaseDate ? " (" + lastUpdateMeta.releaseDate + ")" : ""}`;
+          const updBtn = document.getElementById("btnUpdateNow");
+          if (updBtn) {
+            updBtn.href = lastUpdateMeta.downloadUrl || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
+            updBtn.textContent = `Update to ${lastUpdateMeta.latest}`;
+            updBtn.style.display = "inline-flex";
+          }
+        } else {
+          document.getElementById("setVerTxt").textContent = `${plat} • ${ver}${bdate ? " • Built " + bdate : ""}`;
+        }
         const p = B.getProfile();
         document.getElementById("setProfileTxt").textContent = p.mode === "guest"
           ? "Guest mode (school roster setup bypassed)"
@@ -922,26 +956,63 @@
           else window.EngageApp.showToast("Use your browser menu to install this app.");
         }
       };
-      document.getElementById("btnCheckUpdate").onclick = async () => {
-        const btn = document.getElementById("btnCheckUpdate");
+      let lastUpdateMeta = null;
+      let promptedUpdateVer = "";
+
+      function applyUpdateUI(res, opts) {
+        const manual = Boolean(opts && opts.manual);
         const updBtn = document.getElementById("btnUpdateNow");
-        btn.textContent = "Checking...";
-        const res = await B.checkForUpdates();
-        btn.textContent = "Check for Updates";
+        const verEl = document.getElementById("setVerTxt");
         const bdate = res.buildDate ? ` • Built ${res.buildDate}` : "";
         if (res.hasUpdate) {
-          document.getElementById("setVerTxt").textContent = `${res.platform} • ${res.current}${bdate} → New: ${res.latest}${res.releaseDate ? " (" + res.releaseDate + ")" : ""}`;
-          updBtn.href = res.downloadUrl || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
-          updBtn.textContent = `Update to ${res.latest}`;
-          updBtn.style.display = "inline-flex";
+          lastUpdateMeta = res;
+          if (verEl) {
+            verEl.textContent = `${res.platform} • ${res.current}${bdate} → New: ${res.latest}${res.releaseDate ? " (" + res.releaseDate + ")" : ""}`;
+          }
+          if (updBtn) {
+            updBtn.href = res.downloadUrl || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
+            updBtn.textContent = `Update to ${res.latest}`;
+            updBtn.style.display = "inline-flex";
+          }
+          if (manual || promptedUpdateVer !== res.latest) {
+            promptedUpdateVer = res.latest;
+            if (window.EngageApp) {
+              window.EngageApp.showToast(
+                `Update ${res.latest} is available`,
+                "Update Now",
+                () => {
+                  const dl = res.downloadUrl || "https://github.com/srivenkateshnadapana/engage-robotics-studio/releases/latest";
+                  if (B.openExternalUrl) B.openExternalUrl(dl);
+                  else window.open(dl, "_blank", "noopener");
+                }
+              );
+            }
+          }
         } else {
-          document.getElementById("setVerTxt").textContent = res.ok
-            ? `${res.platform} • ${res.current}${bdate} • Up to date`
-            : `${res.platform} • ${res.current}${bdate} • ${res.notes}`;
-          updBtn.style.display = "none";
+          if (verEl) {
+            verEl.textContent = res.ok
+              ? `${res.platform} • ${res.current}${bdate} • Up to date`
+              : `${res.platform} • ${res.current}${bdate} • ${res.notes}`;
+          }
+          if (updBtn) updBtn.style.display = "none";
+          if (manual && window.EngageApp) {
+            window.EngageApp.showToast(res.ok ? "You're on the latest version." : res.notes, null, null, { durationMs: 2600 });
+          }
         }
         document.getElementById("bellDot").classList.toggle("show", B.getUnreadCount() > 0);
-        if (window.EngageApp) window.EngageApp.showToast(res.hasUpdate ? `New version ${res.latest} available!` : (res.ok ? "You're on the latest version." : res.notes));
+      }
+
+      async function runUpdateCheck(manual) {
+        const res = await B.checkForUpdates({ force: Boolean(manual) });
+        applyUpdateUI(res, { manual });
+        return res;
+      }
+
+      document.getElementById("btnCheckUpdate").onclick = async () => {
+        const btn = document.getElementById("btnCheckUpdate");
+        btn.textContent = "Checking...";
+        await runUpdateCheck(true);
+        btn.textContent = "Check for Updates";
       };
 
       const notifModal = document.getElementById("notifModal");
@@ -951,6 +1022,7 @@
           <div class="notif-item ${n.read ? "" : "unread"}">
             <strong>${esc(n.title)}</strong>
             <p>${esc(n.body)}</p>
+            ${n.url ? `<div style="margin-top:6px;"><a class="erp-btn primary sm" href="${esc(n.url)}" target="_blank" rel="noopener">Download Update →</a></div>` : ""}
             <small>${esc(n.time || "")}</small>
           </div>`).join("");
         B.markAllNotifsRead();
@@ -960,10 +1032,62 @@
       document.getElementById("closeNotifModal").onclick = () => (notifModal.style.display = "none");
       notifModal.onclick = (e) => { if (e.target === notifModal) notifModal.style.display = "none"; };
 
+      // Register native Android Back / Escape priority handler for Dashboard
+      if (window.EngageApp && window.EngageApp.registerBackHandler) {
+        window.EngageApp.registerBackHandler(() => {
+          if (notifModal.style.display === "flex") {
+            notifModal.style.display = "none";
+            return true;
+          }
+          const sp = document.getElementById("screen-splash");
+          if (sp && sp.classList.contains("is-open")) {
+            clearTimeout(splashTimer);
+            sp.classList.remove("is-open");
+            afterSplash();
+            return true;
+          }
+          const setup = document.getElementById("screen-setup");
+          if (setup && setup.classList.contains("is-open")) {
+            if (document.getElementById("setupStepPrincipal").style.display === "block" ||
+                document.getElementById("setupStepStudent").style.display === "block") {
+              showSetupSub("loc");
+              return true;
+            }
+            if (B.isOnboarded()) {
+              setup.classList.remove("is-open");
+              return true;
+            }
+          }
+          const wt = document.getElementById("screen-walkthrough");
+          if (wt && wt.classList.contains("is-open")) {
+            B.setWalkthroughDone(true);
+            wt.classList.remove("is-open");
+            refreshHeaderProfile();
+            return true;
+          }
+          if (currentPage !== "home") {
+            tabHistory.pop();
+            const prev = tabHistory.length ? tabHistory[tabHistory.length - 1] : "home";
+            showPage(prev, { push: false });
+            return true;
+          }
+          return false;
+        });
+      }
+
       /* ---------------- Boot ---------------- */
       refreshHeaderProfile();
       refreshSettings();
-      if (location.hash.startsWith("#page-")) showPage(location.hash.slice(6));
+      if (location.hash.startsWith("#page-")) {
+        const initPage = location.hash.slice(6);
+        tabHistory.length = 0;
+        if (initPage !== "home" && PAGE_TITLES[initPage]) tabHistory.push("home", initPage);
+        else tabHistory.push("home");
+        showPage(initPage, { push: false });
+      } else {
+        history.replaceState({ engagePage: "home" }, "", "#page-home");
+        if (window.EngageApp && window.EngageApp.saveLastDashTab) window.EngageApp.saveLastDashTab("home");
+      }
 
       if (skipIntro || !B.isSplashEnabled()) {
         document.getElementById("screen-splash").classList.remove("is-open");
@@ -972,10 +1096,12 @@
         playSplash(afterSplash);
       }
 
-      // Silent background update check
-      setTimeout(() => B.checkForUpdates().then(() => {
-        document.getElementById("bellDot").classList.toggle("show", B.getUnreadCount() > 0);
-      }), 3200);
+      // Live OTA update check on launch + whenever app resumes to foreground
+      setTimeout(() => runUpdateCheck(false), 1500);
+      document.addEventListener("engage:resume", () => runUpdateCheck(false));
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) runUpdateCheck(false);
+      });
     })();
   </script>
 </body>

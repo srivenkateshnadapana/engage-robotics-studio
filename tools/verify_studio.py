@@ -219,6 +219,15 @@ def main():
     check((WS / "assets" / "engage_version.js").exists(), "Version stamp assets/engage_version.js exists")
     check((WS / "brand" / "icons" / "apple-touch-icon.png").exists(), "iOS apple-touch-icon.png exists")
 
+    # 6b. Android Back Navigation & OTA Update checks
+    pkg_json = json.loads((WS / "package.json").read_text(encoding="utf-8"))
+    check("@capacitor/app" in pkg_json.get("dependencies", {}), "@capacitor/app installed for Android back button & resume")
+    ea_txt = (WS / "assets" / "engage_app.js").read_text(encoding="utf-8")
+    check('addListener("backButton"' in ea_txt and "registerBackHandler" in ea_txt, "Native backButton & shared back handler wired in engage_app.js")
+    idx_p = WS / "docs" / "index.html"
+    if idx_p.exists():
+        check('location.replace("dashboard.html")' in idx_p.read_text(encoding="utf-8"), "docs/index.html uses location.replace() (no refresh loop)")
+
     # 7. Internal Separation & Dev Guide exports
     check((WS / "admin_local.html").exists(), "Local-only admin_local.html exists")
     check((WS / "DEVELOPMENT_GUIDE.md").exists(), "DEVELOPMENT_GUIDE.md exists")

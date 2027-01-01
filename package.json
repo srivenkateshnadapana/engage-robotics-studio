@@ -1,6 +1,6 @@
 {
   "name": "engage-robotics-studio",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "private": true,
   "description": "ENGAGE \u2014 THE YOUNGAGE | Cross-Platform Robotics Studio (Windows .exe/.msi, Android .apk, iOS/iPadOS .ipa, Web/PWA)",
   "scripts": {
@@ -13,6 +13,7 @@
     "tauri:build": "npx tauri build"
   },
   "dependencies": {
+    "@capacitor/app": "^6.0.3",
     "@capacitor/core": "^6.2.0",
     "@capacitor/push-notifications": "^6.0.3",
     "@capacitor/splash-screen": "^6.0.3",

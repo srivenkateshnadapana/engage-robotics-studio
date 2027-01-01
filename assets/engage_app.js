@@ -308,8 +308,13 @@
      2. Toast notification (auto-update & status feedback)
      ------------------------------------------------------------------------ */
   let toastEl = null;
-  function showToast(message, actionLabel, onAction) {
+  let toastTimer = null;
+  function showToast(message, actionLabel, onAction, opts) {
     if (isCapture) return;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
     if (toastEl) toastEl.remove();
     toastEl = document.createElement("div");
     toastEl.className = "erp-update-toast";
@@ -331,6 +336,10 @@
     close.textContent = "×";
     close.setAttribute("aria-label", "Dismiss");
     close.addEventListener("click", () => {
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
       if (toastEl) {
         toastEl.remove();
         toastEl = null;
@@ -338,6 +347,15 @@
     });
     toastEl.appendChild(close);
     document.body.appendChild(toastEl);
+    if (opts && opts.durationMs > 0) {
+      toastTimer = setTimeout(() => {
+        if (toastEl) {
+          toastEl.remove();
+          toastEl = null;
+        }
+        toastTimer = null;
+      }, opts.durationMs);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -698,6 +716,194 @@
   }
 
   /* ------------------------------------------------------------------------
+     7b. Cross-Page Navigation Stack & Native Android Back-Button Handler
+         Prevents touch swipe-back / hardware Back from closing the app or
+         refreshing back into index.html -> Home splash loop.
+     ------------------------------------------------------------------------ */
+  const NAV_STACK_KEY = "engage_nav_stack_v1";
+  const LAST_TAB_KEY = "engage_last_dash_tab_v1";
+  const backHandlers = [];
+  let lastExitTapAt = 0;
+  let nativeBackBound = false;
+
+  function pageNameFromPath(pathname) {
+    const file = (pathname || "").split("/").pop() || "index.html";
+    return file.toLowerCase();
+  }
+
+  function isDashboardPage() {
+    return pageNameFromPath(location.pathname) === "dashboard.html";
+  }
+
+  function getCurrentRelativeUrl() {
+    const file = (location.pathname || "").split("/").pop() || "dashboard.html";
+    if (file.toLowerCase() === "dashboard.html") {
+      const sp = new URLSearchParams(location.search);
+      sp.set("skipIntro", "1");
+      sp.delete("capture");
+      const hash = location.hash || "#page-" + getLastDashTab();
+      return `dashboard.html?${sp.toString()}${hash}`;
+    }
+    return file + location.search + location.hash;
+  }
+
+  function readNavStack() {
+    try {
+      const arr = JSON.parse(sessionStorage.getItem(NAV_STACK_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeNavStack(arr) {
+    try {
+      sessionStorage.setItem(NAV_STACK_KEY, JSON.stringify(arr.slice(-20)));
+    } catch {}
+  }
+
+  function pushNavEntry(url) {
+    if (!url || /^index\.html(?:[?#]|$)/i.test(url)) return;
+    const stack = readNavStack();
+    if (stack[stack.length - 1] !== url) {
+      stack.push(url);
+      writeNavStack(stack);
+    }
+  }
+
+  function saveLastDashTab(tab) {
+    if (!tab) return;
+    try {
+      sessionStorage.setItem(LAST_TAB_KEY, tab);
+    } catch {}
+  }
+
+  function getLastDashTab() {
+    try {
+      return sessionStorage.getItem(LAST_TAB_KEY) || "home";
+    } catch {
+      return "home";
+    }
+  }
+
+  function navigate(url) {
+    if (!url) return;
+    pushNavEntry(getCurrentRelativeUrl());
+    location.href = url;
+  }
+
+  function registerBackHandler(fn) {
+    if (typeof fn === "function" && !backHandlers.includes(fn)) {
+      backHandlers.push(fn);
+    }
+  }
+
+  function goBack() {
+    // 1. Transient UI overlays owned by engage_app.js
+    if (sheetEl) {
+      closeActionSheet();
+      return true;
+    }
+    if (modalEl) {
+      closeModal();
+      return true;
+    }
+    if (
+      document.body.classList.contains("drawer-left-open") ||
+      document.body.classList.contains("drawer-right-open")
+    ) {
+      closeDrawers();
+      return true;
+    }
+
+    // 2. Page-specific back handlers (LIFO: modals -> sub-panels -> tab history)
+    for (let i = backHandlers.length - 1; i >= 0; i--) {
+      try {
+        if (backHandlers[i]() === true) return true;
+      } catch {}
+    }
+
+    // 3. Inside any sub-workspace (Sandbox, Smart Circuit 3D, Straws & Sticks 3D):
+    //    always navigate cleanly back to previous screen or Dashboard (skip splash!).
+    if (!isDashboardPage()) {
+      const cur = getCurrentRelativeUrl();
+      const stack = readNavStack();
+      while (stack.length) {
+        const prev = stack.pop();
+        if (prev && prev !== cur && !/^index\.html(?:[?#]|$)/i.test(prev)) {
+          writeNavStack(stack);
+          location.replace(prev);
+          return true;
+        }
+      }
+      writeNavStack([]);
+      location.replace("dashboard.html?skipIntro=1#page-" + getLastDashTab());
+      return true;
+    }
+
+    // 4. On Dashboard Home with no overlays & no sub-tab left:
+    //    double-back-to-exit guard inside native Android Capacitor shell!
+    const cap = window.Capacitor;
+    const isCapNative = Boolean(
+      cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform()
+    );
+    if (isCapNative) {
+      const now = Date.now();
+      if (now - lastExitTapAt < 2000) {
+        const appPlugin = cap.Plugins && cap.Plugins.App;
+        if (appPlugin && typeof appPlugin.exitApp === "function") {
+          appPlugin.exitApp();
+        }
+      } else {
+        lastExitTapAt = now;
+        showToast("Tap back again to exit", null, null, { durationMs: 2000 });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function initLinkTracking() {
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a) return;
+      const href = a.getAttribute("href") || "";
+      if (!href || href.startsWith("#") || /^(https?:|mailto:|tel:|javascript:|data:)/i.test(href)) return;
+      if (a.target === "_blank" || a.hasAttribute("download")) return;
+      if (!/\.html(?:[?#]|$)/i.test(href)) return;
+      // Record current page right before navigating to another studio HTML page
+      const targetFile = href.split(/[?#]/)[0].split("/").pop().toLowerCase();
+      if (targetFile !== pageNameFromPath(location.pathname)) {
+        pushNavEntry(getCurrentRelativeUrl());
+      } else if (isDashboardPage() && href.includes("#page-")) {
+        // Keep hash jumps on dashboard.html inside history cleanly
+        pushNavEntry(getCurrentRelativeUrl());
+      }
+    });
+  }
+
+  function initNativeBackButton() {
+    if (nativeBackBound) return;
+    const cap = window.Capacitor;
+    const appPlugin = cap && cap.Plugins && cap.Plugins.App;
+    if (!appPlugin || typeof appPlugin.addListener !== "function") return;
+    nativeBackBound = true;
+    try {
+      appPlugin.addListener("backButton", () => {
+        goBack();
+      });
+    } catch {}
+    try {
+      appPlugin.addListener("appStateChange", (state) => {
+        if (state && state.isActive) {
+          document.dispatchEvent(new CustomEvent("engage:resume"));
+        }
+      });
+    } catch {}
+  }
+
+  /* ------------------------------------------------------------------------
      8. Boot on DOM Ready
      ------------------------------------------------------------------------ */
   function boot() {
@@ -709,7 +915,15 @@
     }
 
     initDrawers();
+    initLinkTracking();
     syncInstallButtons();
+
+    initNativeBackButton();
+    if (!nativeBackBound) {
+      setTimeout(initNativeBackButton, 150);
+      setTimeout(initNativeBackButton, 600);
+      document.addEventListener("deviceready", initNativeBackButton, { once: true });
+    }
 
     document.querySelectorAll("[data-engage-install]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -734,16 +948,7 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (sheetEl) {
-          closeActionSheet();
-        } else if (modalEl) {
-          closeModal();
-        } else if (
-          document.body.classList.contains("drawer-left-open") ||
-          document.body.classList.contains("drawer-right-open")
-        ) {
-          closeDrawers();
-        }
+        goBack();
       }
     });
 
@@ -765,6 +970,11 @@
     toggleDrawer,
     closeDrawers,
     showToast,
+    navigate,
+    goBack,
+    registerBackHandler,
+    saveLastDashTab,
+    getLastDashTab,
     qrToSvg: QR.toSvg,
   };
 })();

@@ -714,3 +714,11 @@ body.dark .bounce-word.brand-sub { color: #d4d4d8; }
 body.capture .win-ws { padding: 0; gap: 0; grid-template-columns: 1fr; grid-template-rows: 1fr; }
 body.capture .step-pill-rail, body.capture .win-explain-bar { display: none !important; }
 body.capture .win-viewport-frame { border: none; border-radius: 0; box-shadow: none; }
+
+/* Keep update / exit toast above mobile bottom navigation bar */
+@media (max-width: 820px) {
+  .native-bottom-nav ~ .erp-update-toast {
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+  }
+}
